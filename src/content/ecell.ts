@@ -87,13 +87,28 @@ export const contact = {
   members: "https://e-cellnitt.org/members.html",
 };
 
-// Used by the header and by the four navigation coins in the hero.
-// Paths start with "/" so the same links work from the Members page.
+// The four navigation coins in the hero. Paths start with "/" so the same links work from the Members page.
+// `header` marks the ones the text header also shows on the homepage, where the coins carry the rest.
 export const nav = [
-  { label: "Home", href: "/#home" },
-  { label: "About", href: "/#about" },
-  { label: "Initiatives", href: "/#events" },
-  { label: "Members", href: "/members" },
+  { label: "Home", href: "/#home", header: false },
+  { label: "About", href: "/#about", header: true },
+  { label: "Initiatives", href: "/#events", header: false },
+  { label: "Members", href: "/members", header: true },
+];
+
+// "Our impact" figures. Each one is historical and tied to its edition or period, not a cumulative total.
+// `source` says where the figure comes from; a stat without one renders as a marked placeholder.
+export type Stat = { values: number[]; suffix?: string; label: string; detail: string; source: string | null };
+export const stats: Stat[] = [
+  { values: [21], label: "Years of legacy", detail: "Since 2005", source: "about[0]: established in 2005" },
+  { values: [1000], suffix: "+", label: "E-Summit participants", detail: "2025 edition", source: "initiatives E-Summit: 2025 edition, over 1000 participants" },
+  { values: [120], suffix: "+", label: "Students at HeadStart", detail: "2025 edition", source: "initiatives HeadStart: 2025 edition, 120+ students" },
+  {
+    values: [334, 34],
+    label: "Applicants and students who secured internships",
+    detail: "Startup Internship Programme · 2021–22",
+    source: null, // supplied 2026-10-16 without a source document; set a source once verified to show the figures
+  },
 ];
 
 // From the team screenshot supplied on 2026-10-16, in its order. Photos are cropped from it.

@@ -207,7 +207,7 @@ export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, o
     restCam.updateMatrixWorld();
     const layout = camera.aspect < 1 ? NAV_PORTRAIT : NAV_LANDSCAPE;
     navAnchor.forEach((a, i) => {
-      coinBodies[i].scale = camera.aspect < 1 ? 0.3 : 0.42;
+      coinBodies[i].scale = camera.aspect < 1 ? 0.32 : 0.46;
       const [x, y] = layout[i % layout.length];
       // 8 units from the camera: in front of most of the stream
       a.set(x, y, 0.5).unproject(restCam).sub(restCam.position).setLength(8).add(restCam.position);
@@ -253,9 +253,9 @@ export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, o
         p.y += 0.06 * Math.sin(time * 0.8 + b.wobble);
         e.set(Math.PI / 2 + 0.3 * Math.sin(time * 0.6 + b.wobble), 0.5 * Math.sin(time * 0.45 + b.wobble), 0);
         navHover[i] += ((i === hovered ? 1 : 0) - navHover[i]) * (reducedMotion ? 1 : Math.min(1, dt * 10));
-        mesh.setColorAt(i, CHAMPAGNE.clone().lerp(WHITE, 0.35 * navHover[i]));
+        mesh.setColorAt(i, CHAMPAGNE.clone().lerp(WHITE, 0.25 * navHover[i]));
         navPos[i].copy(p);
-        mesh.setMatrixAt(i, m.compose(p, q.setFromEuler(e), s.setScalar(b.scale * (1 + 0.22 * navHover[i]))));
+        mesh.setMatrixAt(i, m.compose(p, q.setFromEuler(e), s.setScalar(b.scale * (1 + 0.14 * navHover[i]))));
         return;
       }
       curve.getPointAt(b.t, p);
@@ -277,7 +277,7 @@ export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, o
     const h = host.clientHeight;
     v.copy(navPos[i]).project(camera);
     const dist = camera.position.distanceTo(navPos[i]);
-    const r = (coinBodies[i].scale * (1 + 0.22 * navHover[i]) * h) / (2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+    const r = (coinBodies[i].scale * (1 + 0.14 * navHover[i]) * h) / (2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
     return { x: ((v.x + 1) / 2) * host.clientWidth, y: ((1 - v.y) / 2) * h, r };
   };
   const pick = (clientX: number, clientY: number) => {
@@ -292,8 +292,8 @@ export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, o
   const placeLabels = () =>
     navLabels.slice(0, navCount).forEach((el, i) => {
       const c = onScreen(i);
-      const x = THREE.MathUtils.clamp(c.x, 48, host.clientWidth - 48); // keep the name on screen
-      el.style.transform = `translate3d(${x}px, ${c.y + c.r + 8}px, 0) translateX(-50%)`;
+      const x = THREE.MathUtils.clamp(c.x, 64, host.clientWidth - 64); // keep the name on screen
+      el.style.transform = `translate3d(${x}px, ${c.y + c.r + 10}px, 0) translateX(-50%)`;
       el.dataset.active = String(i === hovered);
     });
 
@@ -304,12 +304,19 @@ export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, o
       pointer.x = (ev.clientX / window.innerWidth) * 2 - 1;
       pointer.y = (ev.clientY / window.innerHeight) * 2 - 1;
     }
-    const next = overUi(ev) ? -1 : pick(ev.clientX, ev.clientY);
+    // a coin's name is a link of its own: pointing at it lights its coin
+    const label = (ev.target as Element | null)?.closest?.(".hero-coin-label") as HTMLElement | null;
+    setHover(label ? navLabels.indexOf(label) : overUi(ev) ? -1 : pick(ev.clientX, ev.clientY));
+  };
+  const setHover = (next: number) => {
     if (next === hovered) return;
     hovered = next;
     host.style.cursor = hovered >= 0 ? "pointer" : "";
     if (reducedMotion) start(); // no loop running: redraw the still frame with the hover state
   };
+  // keyboard focus on a coin's name lights the coin too
+  const onFocus = (ev: FocusEvent) => setHover(navLabels.indexOf(ev.target as HTMLElement));
+  const onBlur = () => setHover(-1);
   const onClick = (ev: MouseEvent) => {
     if (overUi(ev)) return;
     const i = pick(ev.clientX, ev.clientY); // taps have no prior hover, so pick at click time
@@ -358,6 +365,8 @@ export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, o
   ro.observe(host);
   window.addEventListener("pointermove", onPointer, { passive: true });
   host.addEventListener("click", onClick);
+  host.addEventListener("focusin", onFocus);
+  host.addEventListener("focusout", onBlur);
   // reduced motion: one composed still frame, mid-flow
   if (reducedMotion) time = 12;
   start();
@@ -369,6 +378,8 @@ export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, o
       ro.disconnect();
       window.removeEventListener("pointermove", onPointer);
       host.removeEventListener("click", onClick);
+      host.removeEventListener("focusin", onFocus);
+      host.removeEventListener("focusout", onBlur);
       host.style.cursor = "";
       [coinGeo, rupeeGeo, dustGeo].forEach((g) => g.dispose());
       [material, dustMat].forEach((mt) => mt.dispose());

@@ -12,7 +12,7 @@ const go = (href: string) => {
 export default function Hero() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const towerRef = useRef<HTMLDivElement>(null);
-  const labelsRef = useRef<HTMLSpanElement[]>([]);
+  const labelsRef = useRef<HTMLAnchorElement[]>([]);
   const [scene, setScene] = useState<"loading" | "ready" | "fallback">("loading");
 
   useEffect(() => {
@@ -70,24 +70,29 @@ export default function Hero() {
         </div>
       )}
 
-      {/* names of the navigation coins; the scene keeps each under its coin (the header has the same links for keyboard and screen readers) */}
-      {nav.map((n, i) => (
-          <span
+      {/* coin navigation: each name is a real link the scene keeps under its coin, so it works by keyboard too */}
+      <nav aria-label="Coin navigation" className="contents">
+        {nav.map((n, i) => (
+          <a
             key={n.label}
+            href={n.href}
+            hidden={scene === "fallback"}
+            tabIndex={scene === "ready" ? undefined : -1}
             ref={(el) => {
               if (el) labelsRef.current[i] = el;
             }}
-            aria-hidden
-            className={`hero-coin-label pointer-events-none absolute left-0 top-0 z-0 ${scene === "ready" ? "" : "opacity-0"}`}
+            className={`hero-coin-label absolute left-0 top-0 z-10 ${scene === "ready" ? "" : "pointer-events-none opacity-0"}`}
           >
             {n.label}
-          </span>
-      ))}
+          </a>
+        ))}
+      </nav>
 
       {/* readability veil: darkens whatever drifts behind the copy */}
       <div aria-hidden className="hero-veil pointer-events-none absolute inset-0 -z-10" />
 
-      <SiteHeader />
+      {/* without WebGL there are no coins, so the header lists every destination */}
+      <SiteHeader links={scene === "fallback" ? nav : undefined} />
 
       {/* darkens the whole hero as the About section slides over it (scroll-driven, see globals.css) */}
       <div aria-hidden className="hero-dim pointer-events-none absolute inset-0" />
@@ -100,6 +105,12 @@ export default function Hero() {
           >
             E<span className="text-champagne">-</span>Cell<span className="sr-only"> NIT Trichy</span>
           </h1>
+          <p
+            aria-hidden
+            className="hero-rise mt-[clamp(0.75rem,1.4vw,1.25rem)] font-display text-[clamp(1rem,2.1vw,1.9rem)] font-semibold uppercase tracking-[0.42em] text-champagne [animation-delay:350ms]"
+          >
+            NIT Trichy
+          </p>
           <p className="hero-rise mt-[clamp(1rem,2vw,1.75rem)] max-w-[22ch] font-display text-[clamp(1.35rem,2.6vw,2.25rem)] font-medium leading-[1.12] tracking-[-0.02em] text-ivory/80 [animation-delay:500ms]">
             Where bold ideas find <span className="text-champagne">capital.</span>
           </p>

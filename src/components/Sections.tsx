@@ -1,21 +1,11 @@
-import type { CSSProperties } from "react";
 import InitiativesCarousel from "@/components/InitiativesCarousel";
+import { words } from "@/components/reveal";
 import { about, contact } from "@/content/ecell";
 
 const gutter = "px-[clamp(1.25rem,5vw,5rem)]";
 const eyebrow = "flex items-center gap-4 text-[0.72rem] font-medium uppercase tracking-[0.24em] text-champagne/90";
 const rule = <span aria-hidden className="reveal-rule h-px w-10 bg-gradient-to-r from-transparent to-champagne/70" />;
 
-// each word rises out of its own mask as the heading scrolls in (scroll-driven, see globals.css)
-const words = (text: string, from = 0) =>
-  text.split(" ").flatMap((w, i) => [
-    i ? " " : "",
-    <span key={w + i} className="reveal-mask">
-      <span className="reveal-word" style={{ "--i": from + i } as CSSProperties}>
-        {w}
-      </span>
-    </span>,
-  ]);
 
 export function About() {
   return (
@@ -44,7 +34,9 @@ export function About() {
 
 export function Initiatives() {
   return (
-    <section id="events" aria-labelledby="events-title" className={`${gutter} scroll-mt-8 overflow-x-clip pb-[clamp(5rem,12vw,9rem)]`}>
+    <section id="events" aria-labelledby="events-title" className={`${gutter} relative isolate scroll-mt-8 overflow-x-clip pb-[clamp(5rem,12vw,9rem)]`}>
+      {/* Central Library, NIT Trichy */}
+      <div aria-hidden className="campus-bg campus-library" />
       <p className={eyebrow}>
         {rule}Initiatives
       </p>

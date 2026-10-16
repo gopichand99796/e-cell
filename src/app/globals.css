@@ -34,18 +34,41 @@ body {
 /* ---------- Hero ---------- */
 
 .hero-coin-label {
-  font-size: 0.68rem;
-  font-weight: 500;
-  letter-spacing: 0.2em;
+  padding: 0.4rem 0.85rem;
+  border: 1px solid rgb(182 138 74 / 0.45);
+  border-radius: 999px;
+  background: rgb(8 9 9 / 0.62);
+  box-shadow: 0 6px 18px -8px rgb(0 0 0 / 0.8);
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(0.78rem, 0.35vw + 0.68rem, 0.92rem);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1;
   text-transform: uppercase;
   white-space: nowrap;
-  color: rgb(245 240 231 / 0.7);
-  text-shadow: 0 0 6px #080909, 0 0 14px #080909;
-  transition: color 0.3s, opacity 1.8s;
+  color: #f5f0e7;
+  transition:
+    color 0.25s,
+    border-color 0.25s,
+    box-shadow 0.25s,
+    opacity 1.8s;
 }
 
-.hero-coin-label[data-active="true"] {
+/* lit by its coin: pointer over either, or keyboard focus */
+.hero-coin-label[data-active="true"],
+.hero-coin-label:hover,
+.hero-coin-label:focus-visible {
   color: #e7c58d;
+  border-color: #e7c58d;
+  box-shadow:
+    0 6px 18px -8px rgb(0 0 0 / 0.8),
+    0 0 22px -6px rgb(231 197 141 / 0.45);
+  outline: none;
+}
+
+.hero-coin-label:focus-visible {
+  outline: 1px solid #e7c58d;
+  outline-offset: 3px;
 }
 
 .hero-atmosphere {
@@ -620,4 +643,148 @@ h3 {
 .member-index-item[aria-current="true"] {
   border-color: rgb(231 197 141 / 0.6);
   outline: none;
+}
+
+/* ---------- Our impact ---------- */
+
+.impact-stat {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid rgb(182 138 74 / 0.35);
+  padding-top: 1.5rem;
+}
+
+.impact-figure {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(3.5rem, 6.4vw, 6rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: #e7c58d;
+  white-space: nowrap;
+  /* a faint engraved edge rather than a glow */
+  text-shadow: 0 1px 0 rgb(255 243 220 / 0.18), 0 -1px 0 rgb(0 0 0 / 0.6);
+}
+
+.impact-suffix {
+  margin-left: 0.04em;
+  font-size: 0.6em;
+  color: #b68a4a;
+}
+
+.impact-arrow {
+  margin: 0 0.18em;
+  font-size: 0.45em;
+  font-weight: 400;
+  color: #b68a4a;
+  align-self: center;
+}
+
+.impact-pending {
+  display: inline-flex;
+  flex-direction: column;
+  color: rgb(231 197 141 / 0.35);
+}
+
+.impact-pending-note {
+  margin-top: 0.6rem;
+  width: fit-content;
+  border: 1px dashed rgb(182 138 74 / 0.6);
+  border-radius: 999px;
+  padding: 0.2rem 0.7rem;
+  font-family: var(--font-sans), sans-serif;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #e7c58d;
+}
+
+.count-up {
+  display: inline-flex;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.count-up-col {
+  display: inline-block;
+  height: 1em;
+  overflow: hidden;
+}
+
+.count-up-strip {
+  display: flex;
+  flex-direction: column;
+  transition-property: transform;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.count-up-strip > span {
+  height: 1em;
+  line-height: 1em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .count-up-strip {
+    transition: none;
+  }
+}
+
+/* ---------- Campus photographs: faint architecture behind sections ---------- */
+
+.campus-bg {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-size: cover;
+  mix-blend-mode: screen; /* pre-graded on black, so only the architecture lights up */
+}
+
+.campus-orion {
+  inset: 8% -5% -10%;
+  background-image: url("/images/campus/orion.jpg");
+  background-position: 50% 60%;
+  opacity: 0.13;
+  mask-image: radial-gradient(ellipse 55% 60% at 70% 60%, #000 25%, transparent 75%);
+}
+
+.campus-library {
+  top: 0;
+  right: 0;
+  width: min(62vw, 1000px);
+  height: 34rem;
+  background-image: url("/images/campus/central-library.jpg");
+  background-position: 50% 40%;
+  opacity: 0.11;
+  mask-image: radial-gradient(ellipse 60% 65% at 60% 40%, #000 20%, transparent 75%);
+}
+
+.campus-capstone {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: min(46rem, 90vh);
+  background-image: url("/images/campus/capstone.jpg");
+  background-position: 40% 45%;
+  opacity: 0.12;
+  mask-image: radial-gradient(ellipse 65% 60% at 65% 30%, #000 20%, transparent 78%);
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* the buildings drift a little slower than the page, so they read as far away */
+    .campus-bg {
+      animation: campus-drift linear both;
+      animation-timeline: view();
+    }
+  }
+}
+
+@keyframes campus-drift {
+  from {
+    transform: translateY(-6%) scale(1.06);
+  }
+  to {
+    transform: translateY(6%) scale(1.06);
+  }
 }
