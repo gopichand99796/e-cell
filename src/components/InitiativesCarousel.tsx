@@ -2,11 +2,12 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { createNoteCarousel, slotStyle } from "@/components/noteCarousel";
 import { initiatives } from "@/content/ecell";
 
 const N = initiatives.length;
 const pad = (n: number) => String(n).padStart(2, "0");
-// signed distance from the centre, wrapped so the ring has no ends: -3..3 for seven notes
+// starting offset of each note from the centre, wrapped: E-Summit in front, Build 0 to 1 on its left
 const wrap = (o: number) => ((((o + N / 2) % N) + N) % N) - N / 2;
 
 // guilloche rosette: phase-shifted wavy rings woven into a fine lattice, drawn once as an SVG data URI
@@ -29,127 +30,46 @@ const rosette = (() => {
 })();
 
 export default function InitiativesCarousel() {
-  const [index, setIndex] = useState(0); // unbounded, so moves always take the short way round
-  const [drag, setDrag] = useState(0);
-  const [dragging, setDragging] = useState(false);
+  const [active, setActive] = useState(0);
   const stage = useRef<HTMLDivElement>(null);
-  const gesture = useRef<{ x: number; moved: boolean } | null>(null);
-  const lastInput = useRef(0);
-  const hovering = useRef(false);
+  const ctrl = useRef<ReturnType<typeof createNoteCarousel>>(null);
 
-  const active = ((index % N) + N) % N;
-  const go = (step: number) => {
-    lastInput.current = Date.now();
-    setIndex((i) => i + step);
-  };
-
-  // slow autoplay; waits while hovered, focused or recently used, and never runs with reduced motion
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const id = setInterval(() => {
-      const el = stage.current;
-      if (!el || hovering.current || el.contains(document.activeElement)) return;
-      if (Date.now() - lastInput.current < 10000) return;
-      const r = el.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > window.innerHeight) return;
-      setIndex((i) => i + 1);
-    }, 6500);
-    return () => clearInterval(id);
+    const c = createNoteCarousel(stage.current!, {
+      reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      onChange: setActive,
+    });
+    ctrl.current = c;
+    return c.dispose;
   }, []);
-
-  const spacing = () => (stage.current?.querySelector<HTMLElement>(".note")?.offsetWidth ?? 600) * 0.55;
-
-  const onPointerDown = (e: React.PointerEvent) => {
-    if ((e.target as Element).closest("button")) return;
-    gesture.current = { x: e.clientX, moved: false };
-    lastInput.current = Date.now();
-  };
-  const onPointerMove = (e: React.PointerEvent) => {
-    const el = stage.current!;
-    const g = gesture.current;
-    if (g) {
-      const dx = e.clientX - g.x;
-      if (!g.moved && Math.abs(dx) > 6) {
-        g.moved = true;
-        setDragging(true);
-        el.setPointerCapture(e.pointerId);
-      }
-      if (g.moved) setDrag(-dx / spacing());
-      return;
-    }
-    // light tilt on the front note, following the pointer
-    const r = el.getBoundingClientRect();
-    el.style.setProperty("--tilt-x", `${((e.clientX - r.left) / r.width - 0.5) * 10}deg`);
-    el.style.setProperty("--tilt-y", `${((e.clientY - r.top) / r.height - 0.5) * -8}deg`);
-  };
-  const onPointerUp = (e: React.PointerEvent) => {
-    const g = gesture.current;
-    gesture.current = null;
-    if (!g) return;
-    if (g.moved) {
-      // a short flick still counts as one step
-      const step = Math.round(drag) || (Math.abs(drag) > 0.12 ? Math.sign(drag) : 0);
-      setDragging(false);
-      setDrag(0);
-      go(step);
-      return;
-    }
-    // the 3D-pushed side notes sit behind the stage plane for hit testing, so look through it
-    const card = document
-      .elementsFromPoint(e.clientX, e.clientY)
-      .map((el) => el.closest<HTMLElement>("[data-offset]"))
-      .find(Boolean);
-    if (card) go(Number(card.dataset.offset)); // tap a side note to bring it forward
-  };
 
   const current = initiatives[active];
 
   return (
-    <div className="mt-[clamp(2rem,5vw,3.5rem)]">
+    <div className="note-scene mt-[clamp(2rem,5vw,3.5rem)]">
       <div
         ref={stage}
         role="region"
         aria-roledescription="carousel"
         aria-label="E-Cell initiatives"
         tabIndex={0}
-        onKeyDown={(e) => {
-          if (e.key === "ArrowRight") go(1);
-          if (e.key === "ArrowLeft") go(-1);
-        }}
-        onPointerEnter={() => (hovering.current = true)}
-        onPointerLeave={(e) => {
-          hovering.current = false;
-          onPointerUp(e);
-          e.currentTarget.style.setProperty("--tilt-x", "0deg");
-          e.currentTarget.style.setProperty("--tilt-y", "0deg");
-        }}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-        className={`note-stage relative touch-pan-y select-none outline-none focus-visible:ring-1 focus-visible:ring-champagne/60 ${dragging ? "is-dragging" : ""}`}
+        className="note-stage relative touch-pan-y select-none outline-none focus-visible:ring-1 focus-visible:ring-champagne/60"
         style={{ "--rosette": rosette } as CSSProperties}
       >
         <div aria-hidden className="note-floor" />
         {initiatives.map((it, i) => {
-          const o = wrap(i - index - drag);
-          const a = Math.abs(o);
-          const front = Math.round(o) === 0 && !dragging;
+          const o = wrap(i);
+          const st = slotStyle(o);
           return (
             <div
               key={it.name}
-              data-offset={Math.round(o)}
+              data-offset={o}
               role="group"
               aria-roledescription="slide"
               aria-label={`${i + 1} of ${N}: ${it.name}`}
-              aria-hidden={Math.round(o) !== 0}
-              className={`note-slot ${front ? "is-front" : ""} ${a < 0.5 ? "" : "cursor-pointer"}`}
-              style={{
-                transform: `translateX(calc(-50% + ${o * 55}%)) translateZ(${-a * 230}px) rotateY(${-Math.max(-2, Math.min(2, o)) * 24}deg) scale(${1 - Math.min(a, 3) * 0.05})`,
-                opacity: a > 2.6 ? 0 : 1 - Math.max(0, a - 1) * 0.4,
-                zIndex: 100 - Math.round(a * 10),
-                filter: `brightness(${1 - Math.min(a, 2) * 0.25})`,
-              }}
+              aria-hidden={o !== 0}
+              className={`note-slot ${o === 0 ? "is-front" : ""}`}
+              style={{ transform: st.transform, opacity: st.opacity, zIndex: st.zIndex }}
             >
               <article className="note">
                 <div className="note-photo">
@@ -175,6 +95,7 @@ export default function InitiativesCarousel() {
                     </span>
                   </div>
                 </div>
+                <span aria-hidden className="note-shade" style={{ opacity: st.shade }} />
                 <p className="note-microprint" aria-hidden>
                   {"ENTREPRENEURSHIP CELL · NIT TIRUCHIRAPPALLI · ".repeat(6)}
                 </p>
@@ -185,20 +106,20 @@ export default function InitiativesCarousel() {
       </div>
 
       <div className="mt-[clamp(1.5rem,3vw,2.5rem)] flex items-center justify-center gap-6">
-        <button type="button" onClick={() => go(-1)} aria-label="Previous initiative" className="note-arrow">
+        <button type="button" onClick={() => ctrl.current?.step(-1)} aria-label="Previous initiative" className="note-arrow">
           ←
         </button>
         <p aria-live="polite" className="min-w-[5.5rem] text-center text-[0.8rem] font-medium tracking-[0.24em] text-ivory/70 tabular-nums">
           <span className="text-champagne">{pad(active + 1)}</span> / {pad(N)}
           <span className="sr-only">: {current.name}</span>
         </p>
-        <button type="button" onClick={() => go(1)} aria-label="Next initiative" className="note-arrow">
+        <button type="button" onClick={() => ctrl.current?.step(1)} aria-label="Next initiative" className="note-arrow">
           →
         </button>
       </div>
 
       <div className="mx-auto mt-[clamp(2rem,4vw,3rem)] grid max-w-[64rem] gap-4 md:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] md:gap-16">
-        <p className="font-serif text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.1] text-ivory">{current.name}</p>
+        <p className="font-display text-[clamp(1.75rem,3vw,2.5rem)] font-semibold leading-[1.05] tracking-[-0.025em] text-ivory">{current.name}</p>
         <div className="flex max-w-[38rem] flex-col gap-4 text-[1rem] leading-[1.75] text-ivory/68">
           {current.body.slice(0, current.points ? 2 : undefined).map((p) => (
             <p key={p.slice(0, 24)}>{p}</p>

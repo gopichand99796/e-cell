@@ -1,13 +1,25 @@
+import type { CSSProperties } from "react";
 import InitiativesCarousel from "@/components/InitiativesCarousel";
 import { about, contact } from "@/content/ecell";
 
 const gutter = "px-[clamp(1.25rem,5vw,5rem)]";
 const eyebrow = "flex items-center gap-4 text-[0.72rem] font-medium uppercase tracking-[0.24em] text-champagne/90";
-const rule = <span aria-hidden className="h-px w-10 bg-gradient-to-r from-transparent to-champagne/70" />;
+const rule = <span aria-hidden className="reveal-rule h-px w-10 bg-gradient-to-r from-transparent to-champagne/70" />;
+
+// each word rises out of its own mask as the heading scrolls in (scroll-driven, see globals.css)
+const words = (text: string, from = 0) =>
+  text.split(" ").flatMap((w, i) => [
+    i ? " " : "",
+    <span key={w + i} className="reveal-mask">
+      <span className="reveal-word" style={{ "--i": from + i } as CSSProperties}>
+        {w}
+      </span>
+    </span>,
+  ]);
 
 export function About() {
   return (
-    <section id="about" aria-labelledby="about-title" className={`${gutter} scroll-mt-8 py-[clamp(5rem,12vw,9rem)]`}>
+    <section id="about" aria-labelledby="about-title" className={`${gutter} about-curtain relative z-10 scroll-mt-8 bg-ink py-[clamp(5rem,12vw,9rem)]`}>
       <div className="grid gap-10 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-16">
         <div>
           <p className={eyebrow}>
@@ -15,9 +27,9 @@ export function About() {
           </p>
           <h2
             id="about-title"
-            className="mt-6 font-serif text-[clamp(2.5rem,5vw,4.25rem)] font-light leading-[1.02] text-balance"
+            className="mt-6 font-display text-[clamp(2.6rem,5.6vw,5rem)] font-semibold leading-[0.98] tracking-[-0.035em] text-balance"
           >
-            Fostering enterprise <em className="font-normal text-champagne">since 2005.</em>
+            {words("Fostering enterprise")} <em className="not-italic text-champagne">{words("since 2005.", 2)}</em>
           </h2>
         </div>
         <div className="flex max-w-[38rem] flex-col gap-6 text-[clamp(1rem,1.25vw,1.125rem)] leading-[1.75] text-ivory/72 md:pt-12">
@@ -36,8 +48,8 @@ export function Initiatives() {
       <p className={eyebrow}>
         {rule}Initiatives
       </p>
-      <h2 id="events-title" className="mt-6 font-serif text-[clamp(2.5rem,5vw,4.25rem)] font-light leading-[1.02]">
-        What we run
+      <h2 id="events-title" className="mt-6 font-display text-[clamp(2.6rem,5.6vw,5rem)] font-semibold leading-[0.98] tracking-[-0.035em]">
+        {words("What we run")}
       </h2>
       <InitiativesCarousel />
     </section>
@@ -59,7 +71,7 @@ export function Contact() {
           <p className="text-[0.7rem] font-medium uppercase tracking-[0.22em] text-neutral-gold">
             {contact.person.role}
           </p>
-          <p className="mt-2 font-serif text-[1.5rem] text-ivory">{contact.person.name}</p>
+          <p className="mt-2 font-display text-[1.5rem] font-semibold tracking-[-0.02em] text-ivory">{contact.person.name}</p>
           <p className="mt-1 flex flex-col">
             <a className={link} href={`tel:${contact.person.phone.replace(/\s/g, "")}`}>
               {contact.person.phone}

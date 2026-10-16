@@ -51,7 +51,7 @@ export default function Hero() {
     <section
       id="home"
       aria-labelledby="hero-title"
-      className="relative isolate flex min-h-[100svh] w-full flex-col overflow-hidden bg-ink text-ivory"
+      className="sticky top-0 isolate flex min-h-[100svh] w-full flex-col overflow-hidden bg-ink text-ivory"
     >
       {/* atmosphere: warm volumetric haze behind the stream, never behind the headline */}
       <div aria-hidden className="hero-atmosphere absolute inset-0 -z-20" />
@@ -61,13 +61,13 @@ export default function Hero() {
       <canvas
         ref={canvasRef}
         aria-hidden
-        className={`pointer-events-none absolute inset-0 -z-10 h-full w-full transition-opacity duration-[1800ms] ease-out ${
+        className={`hero-push pointer-events-none absolute inset-0 -z-10 h-full w-full transition-opacity duration-[1800ms] ease-out ${
           scene === "ready" ? "opacity-100" : "opacity-0"
         }`}
       />
       {scene === "fallback" && (
         <div aria-hidden className="hero-fallback absolute inset-0 -z-10">
-          <span className="hero-fallback-glyph font-serif">₹</span>
+          <span className="hero-fallback-glyph font-display">₹</span>
         </div>
       )}
 
@@ -92,7 +92,7 @@ export default function Hero() {
         <Link href="/" className="flex items-center gap-3 rounded-sm focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-champagne">
           <Image src="/images/ecell-logo.png" alt="" width={306} height={476} priority className="h-11 w-auto sm:h-12" />
           <span className="flex items-baseline gap-3">
-            <span className="font-serif text-[1.65rem] leading-none tracking-[0.01em]">E-Cell</span>
+            <span className="font-display text-[1.4rem] font-semibold leading-none tracking-[-0.02em]">E-Cell</span>
             <span className="text-[0.7rem] font-medium uppercase tracking-[0.22em] text-neutral-gold">NIT Trichy</span>
           </span>
         </Link>
@@ -113,44 +113,20 @@ export default function Hero() {
         </nav>
       </header>
 
-      <div className="relative flex flex-1 items-end px-[clamp(1.25rem,5vw,5rem)] pb-[clamp(2.5rem,8vh,6rem)] landscape:items-center landscape:pb-0">
-        <div className="max-w-[40rem]">
-          <p className="hero-rise mb-[clamp(1.25rem,2.5vw,2rem)] flex items-center gap-4 text-[0.72rem] font-medium uppercase tracking-[0.24em] text-champagne/90 [animation-delay:150ms]">
-            <span aria-hidden className="h-px w-10 bg-gradient-to-r from-transparent to-champagne/70" />
-            <span>
-              Entrepreneurship Cell<span className="hidden sm:inline"> · NIT Tiruchirappalli</span>
-            </span>
-          </p>
+      {/* darkens the whole hero as the About section slides over it (scroll-driven, see globals.css) */}
+      <div aria-hidden className="hero-dim pointer-events-none absolute inset-0" />
 
+      <div className="hero-exit relative flex flex-1 items-end px-[clamp(1.25rem,5vw,5rem)] pb-[clamp(2.5rem,8vh,6rem)] landscape:items-center landscape:pb-0">
+        <div>
           <h1
             id="hero-title"
-            className="hero-rise font-serif text-[clamp(3.25rem,8.2vw,7.75rem)] font-light leading-[0.96] tracking-[-0.012em] [animation-delay:300ms]"
+            className="hero-rise hero-wordmark font-display font-bold uppercase text-[clamp(5.25rem,27vw,9rem)] md:text-[clamp(8rem,16vw,16rem)] [animation-delay:200ms]"
           >
-            Where ideas
-            <br />
-            find <em className="font-normal text-champagne">capital.</em>
+            E<span className="text-champagne">-</span>Cell<span className="sr-only"> NIT Trichy</span>
           </h1>
-
-          <p className="hero-rise mt-[clamp(1.5rem,3vw,2.25rem)] max-w-[30rem] text-[clamp(1rem,1.25vw,1.125rem)] leading-[1.7] text-ivory/72 [animation-delay:500ms]">
-            Since 2005, E-Cell NIT Trichy has fostered entrepreneurial thought and enterprise on campus, helping young
-            founders take their ideas to the next level.
+          <p className="hero-rise mt-[clamp(1rem,2vw,1.75rem)] max-w-[22ch] font-display text-[clamp(1.35rem,2.6vw,2.25rem)] font-medium leading-[1.12] tracking-[-0.02em] text-ivory/80 [animation-delay:500ms]">
+            Where bold ideas find <span className="text-champagne">capital.</span>
           </p>
-
-          <div className="hero-rise mt-[clamp(2rem,4vw,3rem)] flex flex-wrap items-center gap-x-8 gap-y-4 [animation-delay:700ms]">
-            <a
-              href="#about"
-              className="group inline-flex h-12 items-center gap-3 rounded-full bg-ivory px-7 text-[0.9rem] font-semibold text-ink transition-[background-color,transform] duration-300 hover:bg-champagne focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-champagne active:scale-[0.98]"
-            >
-              Explore E-Cell
-              <span aria-hidden className="transition-transform duration-300 group-hover:translate-x-1">→</span>
-            </a>
-            <a
-              href="#events"
-              className="inline-flex h-12 items-center border-b border-ivory/25 text-[0.9rem] font-medium text-ivory/85 transition-colors duration-300 hover:border-champagne hover:text-champagne focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-champagne"
-            >
-              See our initiatives
-            </a>
-          </div>
         </div>
       </div>
     </section>

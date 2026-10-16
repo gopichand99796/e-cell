@@ -4,8 +4,11 @@ import { About, Contact, Initiatives } from "@/components/Sections";
 export default function Home() {
   return (
     <main className="flex flex-1 flex-col">
-      <Hero />
-      <About />
+      {/* the hero stays pinned while About slides over it like a curtain */}
+      <div className="hero-stack">
+        <Hero />
+        <About />
+      </div>
       <Initiatives />
       <Contact />
     </main>
