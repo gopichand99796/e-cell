@@ -4,10 +4,30 @@
 // signed distance from the centre, wrapped so the ring has no ends: -3.5..3.5 for seven notes
 const wrap = (o: number, n: number) => ((((o + n / 2) % n) + n) % n) - n / 2;
 
-export function slotStyle(o: number) {
+// guilloche rosette: phase-shifted wavy rings woven into a fine lattice, drawn once as an SVG data URI
+export const rosette = (() => {
+  const rings: string[] = [];
+  const ring = (base: number, amp: number, waves: number, copies: number) => {
+    for (let j = 0; j < copies; j++) {
+      const pts: string[] = [];
+      for (let t = 0; t <= Math.PI * 2 + 0.01; t += 0.035) {
+        const r = base + amp * Math.sin(waves * t + (j / copies) * Math.PI * 2);
+        pts.push(`${(90 + r * Math.cos(t)).toFixed(1)},${(90 + r * Math.sin(t)).toFixed(1)}`);
+      }
+      rings.push(`<polyline points="${pts.join(" ")}"/>`);
+    }
+  };
+  ring(70, 8, 12, 14);
+  ring(44, 6, 9, 10);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180"><g fill="none" stroke="#b68a4a" stroke-opacity=".22" stroke-width=".3">${rings.join("")}</g></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+})();
+
+// spread: how far each neighbour sits from the centre, in % of a note's width
+export function slotStyle(o: number, spread = 55) {
   const a = Math.abs(o);
   return {
-    transform: `translateX(calc(-50% + ${o * 55}%)) translateZ(${-a * 230}px) rotateY(${-Math.max(-2, Math.min(2, o)) * 22}deg) scale(${1 - Math.min(a, 3) * 0.05})`,
+    transform: `translateX(calc(-50% + ${o * spread}%)) translateZ(${-a * 230}px) rotateY(${-Math.max(-2, Math.min(2, o)) * 22}deg) scale(${1 - Math.min(a, 3) * 0.05})`,
     opacity: a > 2.6 ? 0 : 1 - Math.max(0, a - 1) * 0.4,
     zIndex: 100 - Math.round(a * 10),
     shade: Math.min(a, 2) * 0.25,
@@ -16,7 +36,7 @@ export function slotStyle(o: number) {
 
 export function createNoteCarousel(
   stage: HTMLElement,
-  { reducedMotion, onChange }: { reducedMotion: boolean; onChange: (i: number) => void },
+  { reducedMotion, onChange, spread }: { reducedMotion: boolean; onChange: (i: number) => void; spread?: number },
 ) {
   const slots = [...stage.querySelectorAll<HTMLElement>(".note-slot")];
   const shades = slots.map((s) => s.querySelector<HTMLElement>(".note-shade"));
@@ -42,7 +62,7 @@ export function createNoteCarousel(
     const p = pos + lean;
     slots.forEach((s, i) => {
       const o = wrap(i - p, N);
-      const st = slotStyle(o);
+      const st = slotStyle(o, spread);
       s.style.transform = st.transform;
       s.style.opacity = String(st.opacity);
       s.style.zIndex = String(st.zIndex);

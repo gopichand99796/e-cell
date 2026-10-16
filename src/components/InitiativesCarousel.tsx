@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { createNoteCarousel, slotStyle } from "@/components/noteCarousel";
+import { createNoteCarousel, rosette, slotStyle } from "@/components/noteCarousel";
 import { initiatives } from "@/content/ecell";
 
 const N = initiatives.length;
@@ -10,24 +10,6 @@ const pad = (n: number) => String(n).padStart(2, "0");
 // starting offset of each note from the centre, wrapped: E-Summit in front, Build 0 to 1 on its left
 const wrap = (o: number) => ((((o + N / 2) % N) + N) % N) - N / 2;
 
-// guilloche rosette: phase-shifted wavy rings woven into a fine lattice, drawn once as an SVG data URI
-const rosette = (() => {
-  const rings: string[] = [];
-  const ring = (base: number, amp: number, waves: number, copies: number) => {
-    for (let j = 0; j < copies; j++) {
-      const pts: string[] = [];
-      for (let t = 0; t <= Math.PI * 2 + 0.01; t += 0.035) {
-        const r = base + amp * Math.sin(waves * t + (j / copies) * Math.PI * 2);
-        pts.push(`${(90 + r * Math.cos(t)).toFixed(1)},${(90 + r * Math.sin(t)).toFixed(1)}`);
-      }
-      rings.push(`<polyline points="${pts.join(" ")}"/>`);
-    }
-  };
-  ring(70, 8, 12, 14);
-  ring(44, 6, 9, 10);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180"><g fill="none" stroke="#b68a4a" stroke-opacity=".22" stroke-width=".3">${rings.join("")}</g></svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-})();
 
 export default function InitiativesCarousel() {
   const [active, setActive] = useState(0);

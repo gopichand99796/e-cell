@@ -88,9 +88,20 @@ export const contact = {
 };
 
 // Used by the header and by the four navigation coins in the hero.
+// Paths start with "/" so the same links work from the Members page.
 export const nav = [
-  { label: "Home", href: "#home" },
-  { label: "About", href: "#about" },
-  { label: "Initiatives", href: "#events" },
-  { label: "Members", href: contact.members },
+  { label: "Home", href: "/#home" },
+  { label: "About", href: "/#about" },
+  { label: "Initiatives", href: "/#events" },
+  { label: "Members", href: "/members" },
+];
+
+// From the team screenshot supplied on 2026-10-16, in its order. Photos are cropped from it.
+// The surname is spelled "Siglikhar" there and "Siklighar" in the contact details above; confirm which is right.
+export const members = [
+  { name: "Ritik Siglikhar", role: "President", photo: "/images/members/ritik-siglikhar.jpg" },
+  { name: "Tharun Kumar", role: "Treasurer & Overall Co-ordinator", photo: "/images/members/tharun-kumar.jpg" },
+  { name: "Fazal Khan", role: "Chairperson", photo: "/images/members/fazal-khan.jpg" },
+  { name: "Nehal", role: "Head of Campus Start-ups", photo: "/images/members/nehal.jpg" },
+  { name: "Dev Kumar Mishra", role: "Head of Club Affairs", photo: "/images/members/dev-kumar-mishra.jpg" },
 ];

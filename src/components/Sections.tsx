@@ -96,7 +96,7 @@ export function Contact() {
               </li>
             ))}
             <li>
-              <a className={link} href={contact.members} target="_blank" rel="noopener noreferrer">
+              <a className={link} href="/members">
                 Members
               </a>
             </li>

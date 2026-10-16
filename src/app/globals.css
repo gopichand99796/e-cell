@@ -213,7 +213,8 @@ h3 {
 }
 
 /* inner engraved frame */
-.note::before {
+.note::before,
+.member-note::before {
   content: "";
   position: absolute;
   inset: 2.6%;
@@ -226,7 +227,8 @@ h3 {
 }
 
 /* soft sheen across the paper */
-.note::after {
+.note::after,
+.member-note::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -500,4 +502,122 @@ h3 {
 /* gold flakes only ever add light, so they read as dust in the air rather than paint on the page */
 .gold-dust {
   mix-blend-mode: screen;
+}
+
+/* ---------- Members: portrait member notes ---------- */
+
+.note-stage.member-stage {
+  --note-w: min(340px, 74vw);
+  --note-ratio: 0.64;
+}
+
+.member-note {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: var(--note-ratio);
+  padding: 9% 8% 7%;
+  border-radius: 12px;
+  overflow: hidden;
+  background:
+    var(--rosette) no-repeat 50% 30% / 150% auto,
+    repeating-linear-gradient(115deg, rgb(182 138 74 / 0.045) 0 1px, transparent 1px 5px),
+    radial-gradient(130% 90% at 50% 0%, #1d1a14, #0e0f0e 65%);
+  box-shadow:
+    0 0 0 1px rgb(182 138 74 / 0.5),
+    0 40px 70px -30px rgb(0 0 0 / 0.9),
+    0 12px 24px -12px rgb(0 0 0 / 0.7);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.is-front .member-note {
+  transform: rotateX(var(--tilt-y)) rotateY(var(--tilt-x));
+}
+
+/* metallic reflection sweeps across the front note on hover */
+.member-note::after {
+  background: linear-gradient(105deg, transparent 35%, rgb(255 236 200 / 0.1) 50%, transparent 65%) no-repeat;
+  background-size: 250% 100%;
+  background-position: 100% 0;
+  transition: background-position 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.is-front .member-note:hover::after {
+  background-position: 0 0;
+}
+
+.member-portrait {
+  position: relative;
+  z-index: 1;
+  width: 74%;
+  aspect-ratio: 1 / 1.1;
+  margin: 7% auto 0;
+  border-radius: 50% 50% 6px 6px / 40% 40% 6px 6px; /* arched window, like a note's portrait cartouche */
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgb(182 138 74 / 0.6),
+    0 0 0 5px #0e0f0e,
+    0 0 0 6px rgb(182 138 74 / 0.25);
+}
+
+.member-portrait img {
+  object-fit: cover;
+  pointer-events: none;
+  filter: sepia(0.15) saturate(0.9) contrast(1.04);
+}
+
+.member-name {
+  position: relative;
+  z-index: 1;
+  margin-top: 8%;
+  text-align: center;
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(1.2rem, 1.6vw + 0.6rem, 1.6rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  color: #f5f0e7;
+  text-wrap: balance;
+}
+
+.member-role {
+  position: relative;
+  z-index: 1;
+  margin-top: 0.6em;
+  text-align: center;
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  color: rgb(231 197 141 / 0.85);
+  text-wrap: balance;
+}
+
+.member-foot {
+  position: relative;
+  z-index: 1;
+  margin-top: auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.member-index-item {
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  gap: 1rem;
+  border-bottom: 1px solid rgb(245 240 231 / 0.08);
+  padding: 0.85rem 0.25rem;
+  text-align: left;
+  transition: border-color 0.3s;
+}
+
+.member-index-item:hover,
+.member-index-item:focus-visible,
+.member-index-item[aria-current="true"] {
+  border-color: rgb(231 197 141 / 0.6);
+  outline: none;
 }
