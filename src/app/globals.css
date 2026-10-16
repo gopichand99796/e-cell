@@ -496,3 +496,8 @@ h3 {
     transform: translateY(12vh) rotateX(18deg) scale(0.86);
   }
 }
+
+/* gold flakes only ever add light, so they read as dust in the air rather than paint on the page */
+.gold-dust {
+  mix-blend-mode: screen;
+}
