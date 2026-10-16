@@ -78,3 +78,11 @@ export const contact = {
   ],
   members: "https://e-cellnitt.org/members.html",
 };
+
+// Used by the header and by the four navigation coins in the hero.
+export const nav = [
+  { label: "Home", href: "#home" },
+  { label: "About", href: "#about" },
+  { label: "Initiatives", href: "#events" },
+  { label: "Members", href: contact.members },
+];

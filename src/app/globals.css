@@ -25,7 +25,28 @@ body {
   font-family: var(--font-sans), system-ui, sans-serif;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 /* ---------- Hero ---------- */
+
+.hero-coin-label {
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgb(245 240 231 / 0.7);
+  text-shadow: 0 0 6px #080909, 0 0 14px #080909;
+  transition: color 0.3s, opacity 1.8s;
+}
+
+.hero-coin-label[data-active="true"] {
+  color: #e7c58d;
+}
 
 .hero-atmosphere {
   background:
