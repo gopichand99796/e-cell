@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 export default function Hero() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const towerRef = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<"loading" | "ready" | "fallback">("loading");
 
   useEffect(() => {
@@ -21,9 +22,18 @@ export default function Hero() {
       if (ctrl) dispose = ctrl.dispose;
       else setScene("fallback");
     });
+    // the tower drifts against the pointer, a few px, so it reads as a far-off layer behind the coins
+    const onPointer = (e: PointerEvent) => {
+      const t = towerRef.current;
+      if (!t) return;
+      t.style.setProperty("--tower-x", `${(e.clientX / window.innerWidth - 0.5) * -18}px`);
+      t.style.setProperty("--tower-y", `${(e.clientY / window.innerHeight - 0.5) * -10}px`);
+    };
+    if (!reducedMotion) window.addEventListener("pointermove", onPointer, { passive: true });
     return () => {
       cancelled = true;
       dispose?.();
+      window.removeEventListener("pointermove", onPointer);
     };
   }, []);
 
@@ -34,8 +44,8 @@ export default function Hero() {
     >
       {/* atmosphere: warm volumetric haze behind the stream, never behind the headline */}
       <div aria-hidden className="hero-atmosphere absolute inset-0 -z-20" />
-      {/* faded NIT Trichy clock tower; an empty layer until public/images/nitt-clock-tower.jpg exists */}
-      <div aria-hidden className="hero-tower pointer-events-none absolute -z-[15]" />
+      {/* faded NIT Trichy clock tower (Administrative Building) */}
+      <div ref={towerRef} aria-hidden className="hero-tower pointer-events-none absolute -z-[15]" />
 
       <canvas
         ref={canvasRef}
