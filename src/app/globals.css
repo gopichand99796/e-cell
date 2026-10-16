@@ -1,26 +1,89 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #080909;
+  --foreground: #f5f0e7;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-ink: #080909;
+  --color-ink-soft: #101110;
+  --color-ivory: #f5f0e7;
+  --color-champagne: #e7c58d;
+  --color-antique: #b68a4a;
+  --color-bronze: #79552d;
+  --color-neutral-gold: #aaa69e;
+  --font-sans: var(--font-manrope);
+  --font-serif: var(--font-cormorant);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+/* ---------- Hero ---------- */
+
+.hero-atmosphere {
+  background:
+    radial-gradient(60% 55% at 72% 42%, rgb(182 138 74 / 0.13), transparent 70%),
+    radial-gradient(40% 35% at 84% 18%, rgb(231 197 141 / 0.06), transparent 70%),
+    radial-gradient(90% 70% at 50% 120%, #101110, transparent 70%),
+    linear-gradient(180deg, #0b0c0b 0%, #080909 55%, #060707 100%);
+}
+
+.hero-veil {
+  background:
+    radial-gradient(55% 70% at 18% 58%, rgb(8 9 9 / 0.82), rgb(8 9 9 / 0.35) 60%, transparent 80%),
+    linear-gradient(0deg, rgb(8 9 9 / 0.9), transparent 22%);
+}
+
+@media (orientation: portrait) {
+  .hero-atmosphere {
+    background:
+      radial-gradient(90% 45% at 60% 24%, rgb(182 138 74 / 0.14), transparent 72%),
+      linear-gradient(180deg, #0b0c0b 0%, #080909 60%, #060707 100%);
+  }
+  /* portrait: copy sits low and the stream fills the top */
+  .hero-veil {
+    background: linear-gradient(0deg, rgb(8 9 9 / 0.96) 0%, rgb(8 9 9 / 0.85) 42%, transparent 68%);
+  }
+}
+
+.hero-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 8vw;
+}
+
+.hero-fallback-glyph {
+  font-size: clamp(14rem, 34vw, 32rem);
+  line-height: 1;
+  color: #b68a4a;
+  opacity: 0.22;
+}
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.hero-rise {
+  animation: hero-rise 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-rise {
+    animation: none;
+  }
 }
