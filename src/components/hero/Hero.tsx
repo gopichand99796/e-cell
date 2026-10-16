@@ -34,6 +34,8 @@ export default function Hero() {
     >
       {/* atmosphere: warm volumetric haze behind the stream, never behind the headline */}
       <div aria-hidden className="hero-atmosphere absolute inset-0 -z-20" />
+      {/* faded NIT Trichy clock tower; an empty layer until public/images/nitt-clock-tower.jpg exists */}
+      <div aria-hidden className="hero-tower pointer-events-none absolute -z-[15]" />
 
       <canvas
         ref={canvasRef}
@@ -77,8 +79,8 @@ export default function Hero() {
           </h1>
 
           <p className="hero-rise mt-[clamp(1.5rem,3vw,2.25rem)] max-w-[30rem] text-[clamp(1rem,1.25vw,1.125rem)] leading-[1.7] text-ivory/72 [animation-delay:500ms]">
-            E-Cell NIT Trichy is the campus home for student founders: a place to test ideas, find collaborators and
-            build ventures that last.
+            Since 2005, E-Cell NIT Trichy has fostered entrepreneurial thought and enterprise on campus, helping young
+            founders take their ideas to the next level.
           </p>
 
           <div className="hero-rise mt-[clamp(2rem,4vw,3rem)] flex flex-wrap items-center gap-x-8 gap-y-4 [animation-delay:700ms]">
@@ -93,7 +95,7 @@ export default function Hero() {
               href="#events"
               className="inline-flex h-12 items-center border-b border-ivory/25 text-[0.9rem] font-medium text-ivory/85 transition-colors duration-300 hover:border-champagne hover:text-champagne focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-champagne"
             >
-              See upcoming events
+              See our initiatives
             </a>
           </div>
         </div>

@@ -1,0 +1,80 @@
+// Copied from the official site, https://e-cellnitt.org/ (October 2026). Keep in sync with it.
+
+export const about = [
+  "Established in 2005, E-Cell NIT Trichy has always strived to foster the spirit of entrepreneurial thought and enterprise into the talented minds of our campus. Whether through events, guest lectures, or workshops, the underlying principles have always remained the same, driven forward by a team of strong and motivated individuals every year.",
+  "We seek to develop a vibrant startup culture, community, and ecosystem on our campus and enable the dreams of young budding entrepreneurs to take their ideas to the next level.",
+];
+
+export type Initiative = { name: string; body: string[]; points?: string[] };
+
+export const initiatives: Initiative[] = [
+  {
+    name: "Build 0 to 1",
+    body: [
+      "Build 0 to 1 is E-Cell NIT Trichy's exclusive program that supports early-stage campus startups. The initiative helps founders refine their ideas, build products, and launch within a short cycle.",
+      "Each startup is paired with an E-Cell member (POC) who provides hands-on assistance, exposure, and continuous guidance.",
+      "Build 0 to 1 not only accelerates startup progress but also cultivates an entrepreneurial mindset among students.",
+    ],
+    points: [
+      "Funding and growth support",
+      "Mentorship across multiple domains",
+      "Networking with founders and industry leaders",
+      "Access to essential tools and infrastructure",
+      "Dedicated teams for tech, product, design, and marketing",
+    ],
+  },
+  {
+    name: "E-Summit",
+    body: [
+      "E-Summit is E-Cell NIT Trichy's annual flagship event, uniting entrepreneurs, innovators, and industry leaders from across India. It provides a platform for students to explore entrepreneurship through competitions, workshops, and inspiring sessions.",
+      "The 2025 edition witnessed over 1000 participants, featuring guest lectures, panel discussions, and high-energy events that encouraged creativity, innovation, and bold thinking.",
+    ],
+  },
+  {
+    name: "Startup Internship Portal",
+    body: [
+      "The Startup Internship Portal (SIP) connects startups with talented students at NIT Trichy. It streamlines the hiring process by helping startups post opportunities, screen applications, and onboard interns seamlessly.",
+      "SIP enables founders to find skilled contributors while giving students hands-on startup experience, industry exposure, and mentorship. Through strong industry collaborations, SIP continues to strengthen the campus startup ecosystem.",
+    ],
+  },
+  {
+    name: "Pitchers",
+    body: [
+      "Pitchers is a 36-hour online startup hackathon where participants team up, build ideas rapidly, and receive continuous mentorship. It encourages fast execution, creativity, and teamwork to develop the next big startup concept.",
+    ],
+  },
+  {
+    name: "HeadStart",
+    body: [
+      "HeadStart is E-Cell's pre-incubation program designed to help students develop strong business ideas and build early prototypes over 6–8 weeks with structured support.",
+      "The 2025 edition saw participation from 33 teams and 120+ students. The program included weekly workshops on business models, MVP development, customer validation, and go-to-market strategies, along with personalized one-on-one mentorship.",
+    ],
+  },
+  {
+    name: "Founder's Meet",
+    body: [
+      "Founder's Meet brings together all student founders of NIT Trichy for an open roundtable discussion. It creates a space for sharing journeys, exchanging ideas, discussing challenges, and fostering deeper collaboration within the campus startup ecosystem.",
+    ],
+  },
+  {
+    name: "E-Cell Community",
+    body: [
+      "The E-Cell Community initiative builds a vibrant space for students interested in entrepreneurship. It promotes learning, collaboration, and exploration through informative content, discussions, and interactive sessions.",
+      "One key highlight is the Career Spotlight Series, which helps freshmen understand diverse fields such as software development, product management, and consulting, empowering them to make informed career choices.",
+    ],
+  },
+];
+
+export const contact = {
+  person: { name: "Ritik Siklighar", role: "President", phone: "+91 82790 85977" },
+  email: "sikkritik@gmail.com",
+  address: "Tanjore Main Road, National Highway 67, Near BHEL Trichy, Tiruchirappalli, Tamil Nadu 620015",
+  socials: [
+    { label: "Instagram", href: "https://www.instagram.com/ecellnitt/" },
+    { label: "LinkedIn", href: "https://www.linkedin.com/company/ecellnitt/" },
+    { label: "YouTube", href: "https://www.youtube.com/@ECellNITTrichy" },
+    { label: "Twitter", href: "https://twitter.com/ecell_nitt" },
+    { label: "Facebook", href: "https://www.facebook.com/ecell.nit.trichy/" },
+  ],
+  members: "https://e-cellnitt.org/members.html",
+};
