@@ -5,11 +5,59 @@ export const about = [
   "We seek to develop a vibrant startup culture, community, and ecosystem on our campus and enable the dreams of young budding entrepreneurs to take their ideas to the next level.",
 ];
 
-export type Initiative = { name: string; body: string[]; points?: string[] };
+export type Initiative = { name: string; image: string; body: string[]; points?: string[] };
 
+// Order and photos as specified by E-Cell (October 2026); the carousel shows them in this order.
 export const initiatives: Initiative[] = [
   {
+    name: "E-Summit",
+    image: "/images/initiatives/01-e-summit.jpg",
+    body: [
+      "E-Summit is E-Cell NIT Trichy's annual flagship event, uniting entrepreneurs, innovators, and industry leaders from across India. It provides a platform for students to explore entrepreneurship through competitions, workshops, and inspiring sessions.",
+      "The 2025 edition witnessed over 1000 participants, featuring guest lectures, panel discussions, and high-energy events that encouraged creativity, innovation, and bold thinking.",
+    ],
+  },
+  {
+    name: "Pitchers",
+    image: "/images/initiatives/02-pitchers.jpg",
+    body: [
+      "Pitchers is a 36-hour online startup hackathon where participants team up, build ideas rapidly, and receive continuous mentorship. It encourages fast execution, creativity, and teamwork to develop the next big startup concept.",
+    ],
+  },
+  {
+    name: "Startup Internship Portal",
+    image: "/images/initiatives/03-startup-internship-portal.jpg",
+    body: [
+      "The Startup Internship Portal (SIP) connects startups with talented students at NIT Trichy. It streamlines the hiring process by helping startups post opportunities, screen applications, and onboard interns seamlessly.",
+      "SIP enables founders to find skilled contributors while giving students hands-on startup experience, industry exposure, and mentorship. Through strong industry collaborations, SIP continues to strengthen the campus startup ecosystem.",
+    ],
+  },
+  {
+    name: "Founder's Meet",
+    image: "/images/initiatives/04-founders-meet.jpg",
+    body: [
+      "Founder's Meet brings together all student founders of NIT Trichy for an open roundtable discussion. It creates a space for sharing journeys, exchanging ideas, discussing challenges, and fostering deeper collaboration within the campus startup ecosystem.",
+    ],
+  },
+  {
+    name: "E-Cell Community",
+    image: "/images/initiatives/05-e-cell-community.jpg",
+    body: [
+      "The E-Cell Community initiative builds a vibrant space for students interested in entrepreneurship. It promotes learning, collaboration, and exploration through informative content, discussions, and interactive sessions.",
+      "One key highlight is the Career Spotlight Series, which helps freshmen understand diverse fields such as software development, product management, and consulting, empowering them to make informed career choices.",
+    ],
+  },
+  {
+    name: "HeadStart",
+    image: "/images/initiatives/06-headstart.jpg",
+    body: [
+      "HeadStart is E-Cell's pre-incubation program designed to help students develop strong business ideas and build early prototypes over 6–8 weeks with structured support.",
+      "The 2025 edition saw participation from 33 teams and 120+ students. The program included weekly workshops on business models, MVP development, customer validation, and go-to-market strategies, along with personalized one-on-one mentorship.",
+    ],
+  },
+  {
     name: "Build 0 to 1",
+    image: "/images/initiatives/07-build-0-to-1.jpg",
     body: [
       "Build 0 to 1 is E-Cell NIT Trichy's exclusive program that supports early-stage campus startups. The initiative helps founders refine their ideas, build products, and launch within a short cycle.",
       "Each startup is paired with an E-Cell member (POC) who provides hands-on assistance, exposure, and continuous guidance.",
@@ -21,46 +69,6 @@ export const initiatives: Initiative[] = [
       "Networking with founders and industry leaders",
       "Access to essential tools and infrastructure",
       "Dedicated teams for tech, product, design, and marketing",
-    ],
-  },
-  {
-    name: "E-Summit",
-    body: [
-      "E-Summit is E-Cell NIT Trichy's annual flagship event, uniting entrepreneurs, innovators, and industry leaders from across India. It provides a platform for students to explore entrepreneurship through competitions, workshops, and inspiring sessions.",
-      "The 2025 edition witnessed over 1000 participants, featuring guest lectures, panel discussions, and high-energy events that encouraged creativity, innovation, and bold thinking.",
-    ],
-  },
-  {
-    name: "Startup Internship Portal",
-    body: [
-      "The Startup Internship Portal (SIP) connects startups with talented students at NIT Trichy. It streamlines the hiring process by helping startups post opportunities, screen applications, and onboard interns seamlessly.",
-      "SIP enables founders to find skilled contributors while giving students hands-on startup experience, industry exposure, and mentorship. Through strong industry collaborations, SIP continues to strengthen the campus startup ecosystem.",
-    ],
-  },
-  {
-    name: "Pitchers",
-    body: [
-      "Pitchers is a 36-hour online startup hackathon where participants team up, build ideas rapidly, and receive continuous mentorship. It encourages fast execution, creativity, and teamwork to develop the next big startup concept.",
-    ],
-  },
-  {
-    name: "HeadStart",
-    body: [
-      "HeadStart is E-Cell's pre-incubation program designed to help students develop strong business ideas and build early prototypes over 6–8 weeks with structured support.",
-      "The 2025 edition saw participation from 33 teams and 120+ students. The program included weekly workshops on business models, MVP development, customer validation, and go-to-market strategies, along with personalized one-on-one mentorship.",
-    ],
-  },
-  {
-    name: "Founder's Meet",
-    body: [
-      "Founder's Meet brings together all student founders of NIT Trichy for an open roundtable discussion. It creates a space for sharing journeys, exchanging ideas, discussing challenges, and fostering deeper collaboration within the campus startup ecosystem.",
-    ],
-  },
-  {
-    name: "E-Cell Community",
-    body: [
-      "The E-Cell Community initiative builds a vibrant space for students interested in entrepreneurship. It promotes learning, collaboration, and exploration through informative content, discussions, and interactive sessions.",
-      "One key highlight is the Career Spotlight Series, which helps freshmen understand diverse fields such as software development, product management, and consulting, empowering them to make informed career choices.",
     ],
   },
 ];

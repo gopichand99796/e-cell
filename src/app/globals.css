@@ -135,3 +135,238 @@ h2,
 h3 {
   font-variant-numeric: lining-nums;
 }
+
+/* ---------- Initiatives: banknote carousel ---------- */
+
+.note-stage {
+  --note-w: min(760px, 64vw);
+  --note-ratio: 2.15;
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  height: calc(var(--note-w) / var(--note-ratio) + 3rem);
+  perspective: 1800px;
+  transform-style: preserve-3d;
+  cursor: grab;
+}
+
+.note-stage.is-dragging {
+  cursor: grabbing;
+}
+
+@media (max-width: 767px) {
+  .note-stage {
+    --note-w: 86vw;
+    --note-ratio: 1.7;
+  }
+  .note-serial {
+    display: none;
+  }
+  .note-issuer {
+    letter-spacing: 0.12em;
+    white-space: nowrap;
+  }
+}
+
+.note-slot {
+  position: absolute;
+  top: 0.5rem;
+  left: 50%;
+  width: var(--note-w);
+  transform-style: preserve-3d;
+  transition:
+    transform 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.9s ease,
+    filter 0.9s ease;
+  will-change: transform;
+}
+
+.is-dragging .note-slot {
+  transition: none;
+}
+
+.note-floor {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: calc(var(--note-w) * 1.1);
+  height: 3rem;
+  transform: translateX(-50%);
+  background: radial-gradient(50% 50% at 50% 50%, rgb(182 138 74 / 0.12), rgb(0 0 0 / 0.5) 45%, transparent 70%);
+  filter: blur(6px);
+  pointer-events: none;
+}
+
+.note {
+  position: relative;
+  display: grid;
+  grid-template-columns: 52% 1fr;
+  gap: 4%;
+  aspect-ratio: var(--note-ratio);
+  padding: 4.2% 4.6%;
+  border-radius: 10px;
+  overflow: hidden;
+  background:
+    var(--rosette) no-repeat 104% 120% / auto 105%,
+    repeating-linear-gradient(115deg, rgb(182 138 74 / 0.045) 0 1px, transparent 1px 5px),
+    radial-gradient(120% 140% at 85% 0%, #1d1a14, #0e0f0e 62%);
+  box-shadow:
+    0 0 0 1px rgb(182 138 74 / 0.5),
+    0 40px 70px -30px rgb(0 0 0 / 0.9),
+    0 12px 24px -12px rgb(0 0 0 / 0.7);
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.is-front .note {
+  transform: rotateX(var(--tilt-y)) rotateY(var(--tilt-x));
+}
+
+/* inner engraved frame */
+.note::before {
+  content: "";
+  position: absolute;
+  inset: 2.6%;
+  border: 1px solid rgb(182 138 74 / 0.4);
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 0 3px #0e0f0e,
+    inset 0 0 0 4px rgb(182 138 74 / 0.18);
+  pointer-events: none;
+}
+
+/* soft sheen across the paper */
+.note::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, rgb(255 236 200 / 0.06) 48%, transparent 62%);
+  pointer-events: none;
+}
+
+.note-photo {
+  position: relative;
+  z-index: 1;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgb(182 138 74 / 0.55),
+    0 0 0 4px #0e0f0e,
+    0 0 0 5px rgb(182 138 74 / 0.22);
+}
+
+.note-photo img {
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.note-panel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  padding-block: 1%;
+}
+
+.note-issuer {
+  font-size: clamp(0.5rem, 0.85vw, 0.68rem);
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgb(231 197 141 / 0.8);
+}
+
+.note-denom {
+  font-family: var(--font-serif), serif;
+  font-size: clamp(1.6rem, 3.6vw, 3rem);
+  line-height: 0.8;
+  color: transparent;
+  -webkit-text-stroke: 1px #b68a4a;
+  font-variant-numeric: lining-nums;
+}
+
+.note-name {
+  font-family: var(--font-serif), serif;
+  font-size: clamp(1.15rem, 2.5vw, 2.25rem);
+  font-weight: 400;
+  line-height: 1.05;
+  color: #f5f0e7;
+  text-wrap: balance;
+}
+
+.note-promise {
+  font-family: var(--font-serif), serif;
+  font-style: italic;
+  font-size: clamp(0.72rem, 1.1vw, 0.95rem);
+  color: rgb(231 197 141 / 0.75);
+}
+
+.note-serial {
+  margin-top: 0.2em;
+  font-size: clamp(0.48rem, 0.75vw, 0.62rem);
+  letter-spacing: 0.2em;
+  color: rgb(182 138 74 / 0.85);
+  font-variant-numeric: tabular-nums;
+}
+
+.note-seal {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.3em;
+  height: 2.3em;
+  border-radius: 50%;
+  font-size: clamp(0.85rem, 1.6vw, 1.35rem);
+  color: #e7c58d;
+  background: radial-gradient(circle at 35% 30%, rgb(231 197 141 / 0.16), transparent 70%);
+  box-shadow:
+    0 0 0 1px rgb(182 138 74 / 0.6),
+    inset 0 0 0 3px #0e0f0e,
+    inset 0 0 0 4px rgb(182 138 74 / 0.3);
+}
+
+.note-microprint {
+  position: absolute;
+  top: 0.6%;
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-align: center;
+  font-size: 5px;
+  letter-spacing: 0.32em;
+  color: rgb(182 138 74 / 0.5);
+  pointer-events: none;
+}
+
+.note-arrow {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  border: 1px solid rgb(182 138 74 / 0.4);
+  color: rgb(245 240 231 / 0.8);
+  transition:
+    border-color 0.3s,
+    color 0.3s,
+    background-color 0.3s;
+}
+
+.note-arrow:hover,
+.note-arrow:focus-visible {
+  border-color: #e7c58d;
+  color: #e7c58d;
+  background-color: rgb(231 197 141 / 0.06);
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-slot,
+  .note {
+    transition: none;
+  }
+  .is-front .note {
+    transform: none;
+  }
+}

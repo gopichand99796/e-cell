@@ -1,4 +1,5 @@
-import { about, contact, initiatives } from "@/content/ecell";
+import InitiativesCarousel from "@/components/InitiativesCarousel";
+import { about, contact } from "@/content/ecell";
 
 const gutter = "px-[clamp(1.25rem,5vw,5rem)]";
 const eyebrow = "flex items-center gap-4 text-[0.72rem] font-medium uppercase tracking-[0.24em] text-champagne/90";
@@ -31,45 +32,14 @@ export function About() {
 
 export function Initiatives() {
   return (
-    <section id="events" aria-labelledby="events-title" className={`${gutter} scroll-mt-8 pb-[clamp(5rem,12vw,9rem)]`}>
+    <section id="events" aria-labelledby="events-title" className={`${gutter} scroll-mt-8 overflow-x-clip pb-[clamp(5rem,12vw,9rem)]`}>
       <p className={eyebrow}>
         {rule}Initiatives
       </p>
       <h2 id="events-title" className="mt-6 font-serif text-[clamp(2.5rem,5vw,4.25rem)] font-light leading-[1.02]">
         What we run
       </h2>
-      <div className="mt-[clamp(2.5rem,5vw,4rem)] border-t border-ivory/10">
-        {initiatives.map((it) => (
-          <article
-            key={it.name}
-            className="grid gap-4 border-b border-ivory/10 py-[clamp(2rem,4vw,3rem)] md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-16"
-          >
-            <h3 className="font-serif text-[clamp(1.75rem,3vw,2.5rem)] font-normal leading-[1.1] text-ivory">
-              {it.name}
-            </h3>
-            <div className="flex max-w-[38rem] flex-col gap-4 text-[1rem] leading-[1.75] text-ivory/68">
-              {it.body.slice(0, it.points ? 2 : undefined).map((p) => (
-                <p key={p.slice(0, 24)}>{p}</p>
-              ))}
-              {it.points && (
-                <>
-                  <ul className="flex flex-col gap-2 text-ivory/80">
-                    {it.points.map((pt) => (
-                      <li key={pt} className="flex gap-3">
-                        <span aria-hidden className="mt-[0.8em] h-px w-3 shrink-0 bg-antique" />
-                        {pt}
-                      </li>
-                    ))}
-                  </ul>
-                  {it.body.slice(2).map((p) => (
-                    <p key={p.slice(0, 24)}>{p}</p>
-                  ))}
-                </>
-              )}
-            </div>
-          </article>
-        ))}
-      </div>
+      <InitiativesCarousel />
     </section>
   );
 }
