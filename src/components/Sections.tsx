@@ -1,4 +1,5 @@
 import InitiativesCarousel from "@/components/InitiativesCarousel";
+import MembersCarousel from "@/components/MembersCarousel";
 import { words } from "@/components/reveal";
 import { about, contact } from "@/content/ecell";
 
@@ -9,7 +10,9 @@ const rule = <span aria-hidden className="reveal-rule h-px w-10 bg-gradient-to-r
 
 export function About() {
   return (
-    <section id="about" aria-labelledby="about-title" className={`${gutter} about-curtain relative z-10 scroll-mt-8 bg-ink py-[clamp(5rem,12vw,9rem)]`}>
+    <section id="about" aria-labelledby="about-title" className={`${gutter} about-curtain relative isolate z-10 scroll-mt-8 overflow-clip bg-ink py-[clamp(5rem,12vw,9rem)]`}>
+      {/* Capstone building, NIT Trichy */}
+      <div aria-hidden className="campus-bg campus-about" />
       <div className="grid gap-10 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-16">
         <div>
           <p className={eyebrow}>
@@ -48,10 +51,28 @@ export function Initiatives() {
   );
 }
 
+export function Members() {
+  return (
+    <section id="members" aria-labelledby="members-title" className={`${gutter} relative isolate scroll-mt-8 overflow-x-clip pb-[clamp(5rem,10vw,8rem)] pt-[clamp(3rem,8vw,6rem)]`}>
+      {/* Capstone building, NIT Trichy */}
+      <div aria-hidden className="campus-bg campus-capstone" />
+      <p className={eyebrow}>
+        {rule}Members
+      </p>
+      <h2 id="members-title" className="mt-6 font-display text-[clamp(2.6rem,5.6vw,5rem)] font-semibold leading-[0.98] tracking-[-0.035em]">
+        {words("Meet the team")}
+      </h2>
+      <MembersCarousel />
+    </section>
+  );
+}
+
 export function Contact() {
   const link = "text-ivory/85 underline decoration-ivory/25 underline-offset-4 transition-colors hover:text-champagne hover:decoration-champagne";
   return (
-    <footer id="contact" aria-labelledby="contact-title" className={`${gutter} border-t border-ivory/10 bg-ink-soft py-[clamp(4rem,8vw,6rem)]`}>
+    <footer id="contact" aria-labelledby="contact-title" className={`${gutter} relative isolate scroll-mt-8 overflow-clip border-t border-ivory/10 bg-ink-soft py-[clamp(4rem,8vw,6rem)]`}>
+      {/* Orion building, NIT Trichy */}
+      <div aria-hidden className="campus-bg campus-contact" />
       <p className={eyebrow}>
         {rule}Contact us
       </p>
@@ -88,7 +109,7 @@ export function Contact() {
               </li>
             ))}
             <li>
-              <a className={link} href="/members">
+              <a className={link} href="#members">
                 Members
               </a>
             </li>

@@ -1,7 +1,7 @@
 import GoldDust from "@/components/GoldDust";
 import Hero from "@/components/hero/Hero";
 import Impact from "@/components/Impact";
-import { About, Contact, Initiatives } from "@/components/Sections";
+import { About, Contact, Initiatives, Members } from "@/components/Sections";
 
 export default function Home() {
   return (
@@ -14,6 +14,7 @@ export default function Home() {
       </div>
       <Impact />
       <Initiatives />
+      <Members />
       <Contact />
     </main>
   );

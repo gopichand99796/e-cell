@@ -47,7 +47,7 @@ export default function Impact() {
         Two decades of turning entrepreneurial ambition into action.
       </p>
 
-      <dl className="mt-[clamp(3rem,6vw,5rem)] grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+      <dl className="mt-[clamp(3rem,6vw,5rem)] grid gap-x-10 gap-y-12 lg:grid-cols-3">
         {stats.map((s, i) => (
           <div key={s.label} className="impact-stat">
             <dt className="order-2 mt-4 text-[1rem] font-medium leading-snug text-ivory">{s.label}</dt>
@@ -55,25 +55,8 @@ export default function Impact() {
               {s.detail}
             </dd>
             <dd className="impact-figure order-1">
-              {s.source ? (
-                s.values.map((v, k) => (
-                  <span key={k} className="inline-flex items-baseline">
-                    {k > 0 && (
-                      <span aria-label="to" className="impact-arrow">
-                        →
-                      </span>
-                    )}
-                    <CountUp value={v} start={start} delay={i * 180 + k * 450} />
-                    {s.suffix && <span className="impact-suffix">{s.suffix}</span>}
-                  </span>
-                ))
-              ) : (
-                // no verified source yet: hold the space without publishing the figure
-                <span className="impact-pending">
-                  <span aria-hidden>{s.values.map(() => "—").join(" → ")}</span>
-                  <span className="impact-pending-note">Figure pending verification</span>
-                </span>
-              )}
+              <CountUp value={s.value} start={start} delay={i * 180} />
+              {s.suffix && <span className="impact-suffix">{s.suffix}</span>}
             </dd>
           </div>
         ))}

@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import SiteHeader from "@/components/SiteHeader";
 import { nav } from "@/content/ecell";
 
+const coins = nav.filter((n) => n.coin !== false); // Contact stays a header link only
+
 const go = (href: string) => {
   if (href.startsWith("/#")) document.querySelector(href.slice(1))?.scrollIntoView(); // smooth via CSS scroll-behavior
   else window.location.assign(href);
@@ -26,7 +28,7 @@ export default function Hero() {
         reducedMotion,
         onFirstFrame: () => setScene("ready"),
         navLabels: labelsRef.current,
-        onNavigate: (i) => go(nav[i].href),
+        onNavigate: (i) => go(coins[i].href),
       });
       if (ctrl) dispose = ctrl.dispose;
       else setScene("fallback");
@@ -72,7 +74,7 @@ export default function Hero() {
 
       {/* coin navigation: each name is a real link the scene keeps under its coin, so it works by keyboard too */}
       <nav aria-label="Coin navigation" className="contents">
-        {nav.map((n, i) => (
+        {coins.map((n, i) => (
           <a
             key={n.label}
             href={n.href}

@@ -672,34 +672,6 @@ h3 {
   color: #b68a4a;
 }
 
-.impact-arrow {
-  margin: 0 0.18em;
-  font-size: 0.45em;
-  font-weight: 400;
-  color: #b68a4a;
-  align-self: center;
-}
-
-.impact-pending {
-  display: inline-flex;
-  flex-direction: column;
-  color: rgb(231 197 141 / 0.35);
-}
-
-.impact-pending-note {
-  margin-top: 0.6rem;
-  width: fit-content;
-  border: 1px dashed rgb(182 138 74 / 0.6);
-  border-radius: 999px;
-  padding: 0.2rem 0.7rem;
-  font-family: var(--font-sans), sans-serif;
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #e7c58d;
-}
-
 .count-up {
   display: inline-flex;
   font-variant-numeric: tabular-nums lining-nums;
@@ -768,6 +740,28 @@ h3 {
   background-position: 40% 45%;
   opacity: 0.12;
   mask-image: radial-gradient(ellipse 65% 60% at 65% 30%, #000 20%, transparent 78%);
+}
+
+.campus-about {
+  bottom: 0;
+  left: 0;
+  width: min(58vw, 900px);
+  height: 30rem;
+  background-image: url("/images/campus/capstone.jpg");
+  background-position: 30% 55%;
+  opacity: 0.1;
+  mask-image: radial-gradient(ellipse 60% 60% at 40% 60%, #000 20%, transparent 75%);
+}
+
+.campus-contact {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(70vw, 1100px);
+  background-image: url("/images/campus/orion.jpg");
+  background-position: 50% 50%;
+  opacity: 0.09;
+  mask-image: radial-gradient(ellipse 60% 70% at 65% 55%, #000 20%, transparent 75%);
 }
 
 @supports (animation-timeline: view()) {
