@@ -33,42 +33,10 @@ body {
 
 /* ---------- Hero ---------- */
 
-.hero-coin-label {
-  padding: 0.4rem 0.85rem;
-  border: 1px solid rgb(182 138 74 / 0.45);
-  border-radius: 999px;
-  background: rgb(8 9 9 / 0.62);
-  box-shadow: 0 6px 18px -8px rgb(0 0 0 / 0.8);
-  font-family: var(--font-display), sans-serif;
-  font-size: clamp(0.78rem, 0.35vw + 0.68rem, 0.92rem);
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  line-height: 1;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: #f5f0e7;
-  transition:
-    color 0.25s,
-    border-color 0.25s,
-    box-shadow 0.25s,
-    opacity 1.8s;
-}
-
-/* lit by its coin: pointer over either, or keyboard focus */
-.hero-coin-label[data-active="true"],
-.hero-coin-label:hover,
-.hero-coin-label:focus-visible {
-  color: #e7c58d;
-  border-color: #e7c58d;
-  box-shadow:
-    0 6px 18px -8px rgb(0 0 0 / 0.8),
-    0 0 22px -6px rgb(231 197 141 / 0.45);
-  outline: none;
-}
-
-.hero-coin-label:focus-visible {
-  outline: 1px solid #e7c58d;
-  outline-offset: 3px;
+html { scroll-padding-top: var(--header-height); --header-height: 80px; }
+@media (max-width: 960px) {
+  html { --header-height: 68px; }
+  .hero-fallback { display: none; }
 }
 
 .hero-atmosphere {
@@ -87,7 +55,7 @@ body {
   height: 100%;
   background: url("/images/nitt-clock-tower.jpg") 42% 0% / cover no-repeat;
   mix-blend-mode: screen;
-  opacity: 0.2;
+  opacity: 0.33;
   mask-image: radial-gradient(ellipse 60% 62% at 50% 40%, #000 30%, transparent 80%);
   transform: translate3d(var(--tower-x, 0px), var(--tower-y, 0px), 0) scale(1.04);
   transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
@@ -110,7 +78,7 @@ body {
     height: 62%;
     top: 0;
     bottom: auto;
-    opacity: 0.13;
+    opacity: 0.24;
   }
   /* portrait: copy sits low and the stream fills the top */
   .hero-veil {
@@ -399,6 +367,72 @@ h3 {
 
 /* ---------- Type ---------- */
 
+.hero-metal {
+  position: relative;
+  display: inline-block;
+  color: transparent;
+  text-shadow: .005em .006em #98631f, .009em .011em #72430e,
+    .013em .016em #522e08, .019em .032em .035em #050300,
+    0 0 .11em #ef9b2b4d;
+}
+.hero-metal::after {
+  content: "E-Cell";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(115deg, transparent 38%, #fff0c51a 50%, transparent 62%) var(--light, 55%) 0 / 230% 100%,
+    linear-gradient(#f8ebb3 6%, #f3d899 14%, #e9c77f 26%, #cea254 39%,
+      #b28035 47%, #9e6a1f 54%, #c58f38 63%, #e0b05a 75%, #f8db8e 92%, #ffebad 95%);
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  -webkit-text-stroke: .003em #ffe4a180;
+}
+@media (orientation: landscape) and (max-width: 800px) {
+  .hero-wordmark { font-size: 16vw; }
+  .hero-exit > div { width: 50vw; }
+  .hero-exit p:last-child { font-size: clamp(1rem, 3vw, 1.35rem); }
+}
+@media (forced-colors: active) {
+  .hero-metal::after { color: CanvasText; -webkit-text-stroke: 0; }
+}
+
+@media (orientation: portrait) and (min-width: 600px) {
+  .hero-wordmark { font-size: min(23vw, 16svh); }
+  .hero-exit { padding-bottom: 11svh; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .hero-wordmark { font-size: min(15vw, 27svh); }
+  .hero-exit p:last-child { font-size: clamp(1rem, 4.4svh, 1.3rem); }
+}
+@media (max-width: 960px) {
+  .hero-tower {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background-position: 21% center;
+    opacity: .78;
+    mask-image: linear-gradient(black 78%, transparent);
+  }
+  .hero-veil {
+    background: linear-gradient(#08090999, #0809091a 19%, #08090988 41%, #08090999 54%, #08090911 76%, #08090977);
+  }
+}
+@media (max-width: 960px) and (orientation: portrait) {
+  .hero-exit {
+    align-items: flex-start;
+    padding-block: 32svh 0;
+  }
+}
+@media (max-width: 960px) and (orientation: landscape) {
+  .hero-exit { padding-bottom: 13svh; }
+  .hero-tower {
+    background-size: auto 110%;
+    background-position: right top;
+    mask-image: linear-gradient(to right, transparent 28%, black 64%);
+  }
+  .hero-veil { background: linear-gradient(90deg, #080909df, #08090999 46%, transparent 80%); }
+}
 .hero-wordmark {
   line-height: 0.8;
   letter-spacing: -0.055em;
@@ -410,9 +444,7 @@ h3 {
    who prefers reduced motion, simply get the finished state. */
 
 .about-curtain {
-  box-shadow:
-    0 -1px 0 rgb(182 138 74 / 0.22),
-    0 -50px 120px -10px rgb(0 0 0 / 0.85);
+  box-shadow: 0 -2rem 4rem -1rem var(--background);
 }
 
 .hero-dim {
@@ -444,7 +476,6 @@ h3 {
     }
     /* A. hero to About: copy lifts away, the coins push in, the light drops, About slides over */
     .hero-exit,
-    .hero-push,
     .hero-dim {
       animation: linear both;
       animation-timeline: --curtain;
@@ -452,9 +483,6 @@ h3 {
     }
     .hero-exit {
       animation-name: hero-exit;
-    }
-    .hero-push {
-      animation-name: hero-push;
     }
     .hero-dim {
       animation-name: hero-dim;
@@ -492,10 +520,13 @@ h3 {
   }
 }
 
-@keyframes hero-push {
-  to {
-    transform: scale(1.1);
-  }
+/* Keep the fixed layer inside the content gutters once the curtain rises. */
+.capital-flow {
+  --rail: clamp(1.25rem, 5vw, 5rem);
+  mask-image:
+    linear-gradient(black calc(var(--curtain, 100%) - var(--blend, 0px)), transparent var(--curtain, 100%)),
+    linear-gradient(to right, black calc(var(--rail) * 0.7), transparent var(--rail),
+      transparent calc(100% - var(--rail)), black calc(100% - var(--rail) * 0.7));
 }
 
 @keyframes hero-dim {
@@ -625,24 +656,6 @@ h3 {
   align-items: flex-end;
   justify-content: space-between;
   gap: 0.75rem;
-}
-
-.member-index-item {
-  display: flex;
-  width: 100%;
-  align-items: baseline;
-  gap: 1rem;
-  border-bottom: 1px solid rgb(245 240 231 / 0.08);
-  padding: 0.85rem 0.25rem;
-  text-align: left;
-  transition: border-color 0.3s;
-}
-
-.member-index-item:hover,
-.member-index-item:focus-visible,
-.member-index-item[aria-current="true"] {
-  border-color: rgb(231 197 141 / 0.6);
-  outline: none;
 }
 
 /* ---------- Our impact ---------- */

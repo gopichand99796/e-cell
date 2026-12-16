@@ -3,15 +3,15 @@
 import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createNoteCarousel, rosette, slotStyle } from "@/components/noteCarousel";
-import { members } from "@/content/ecell";
+import type { TeamMember } from "@/content/ecell";
 
-const N = members.length;
 const pad = (n: number) => String(n).padStart(2, "0");
 const SPREAD = 80; // portrait notes are narrow, so neighbours sit further out than the initiative notes
-const wrap = (o: number) => ((((o + N / 2) % N) + N) % N) - N / 2;
 
 // same motion engine as the initiatives carousel; portrait "member notes" instead of landscape banknotes
-export default function MembersCarousel() {
+export default function MembersCarousel({ members, label }: { members: TeamMember[]; label: string }) {
+  const N = members.length;
+  const wrap = (o: number) => ((((o + N / 2) % N) + N) % N) - N / 2;
   const [active, setActive] = useState(0);
   const stage = useRef<HTMLDivElement>(null);
   const ctrl = useRef<ReturnType<typeof createNoteCarousel>>(null);
@@ -32,7 +32,7 @@ export default function MembersCarousel() {
         ref={stage}
         role="region"
         aria-roledescription="carousel"
-        aria-label="E-Cell members"
+        aria-label={label}
         tabIndex={0}
         className="note-stage member-stage relative touch-pan-y select-none outline-none focus-visible:ring-1 focus-visible:ring-champagne/60"
         style={{ "--rosette": rosette } as CSSProperties}
@@ -65,7 +65,7 @@ export default function MembersCarousel() {
                 <div className="member-portrait">
                   <Image src={m.photo} alt={`Portrait of ${m.name}`} fill sizes="260px" draggable={false} />
                 </div>
-                <h3 className="member-name">{m.name}</h3>
+                <h4 className="member-name">{m.name}</h4>
                 <p className="member-role">{m.role}</p>
                 <div className="member-foot">
                   <p className="note-serial" aria-hidden>
@@ -94,26 +94,6 @@ export default function MembersCarousel() {
           →
         </button>
       </div>
-
-      {/* jump straight to anyone, so a growing team never means clicking through every note */}
-      <ul aria-label="All members" className="mx-auto mt-[clamp(2rem,4vw,3rem)] grid max-w-[60rem] gap-x-8 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
-        {members.map((m, i) => (
-          <li key={m.name}>
-            <button
-              type="button"
-              aria-current={i === active ? "true" : undefined}
-              onClick={() => ctrl.current?.step(wrap(i - active))}
-              className="member-index-item"
-            >
-              <span className="tabular-nums text-antique">{pad(i + 1)}</span>
-              <span className="flex flex-col">
-                <span className="font-display text-[1.05rem] font-semibold tracking-[-0.01em] text-ivory">{m.name}</span>
-                <span className="text-[0.78rem] text-ivory/55">{m.role}</span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

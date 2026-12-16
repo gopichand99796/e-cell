@@ -1,16 +1,16 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
+import { createFlow, lanes } from "./capitalFlow";
+
+import { timing, type prepareEntrance } from "./riseTimeline";
+
 type Options = {
+  entrance?: ReturnType<typeof prepareEntrance>;
   reducedMotion: boolean;
-  onFirstFrame?: () => void;
-  /** one label element per navigation coin; the scene positions them under their coins */
-  navLabels?: HTMLElement[];
-  onNavigate?: (index: number) => void;
 };
 type Body = {
-  t: number; // position along the stream, 0..1
-  speed: number;
+  start: number; // fractional spacing along the repeating stream
   offset: THREE.Vector3; // lane offset around the stream's spine
   wobble: number;
   spin: THREE.Vector3;
@@ -106,7 +106,7 @@ function studioEnvironment(renderer: THREE.WebGLRenderer) {
   panel(6, 1, "#ffffff", 1.2, [0, -7, 6]); // faint floor bounce
   panel(3, 3, "#c9d2ff", 0.35, [-8, -2, -6]); // whisper of cool fill
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const texture = pmrem.fromScene(env, 0.035).texture;
+  const environment = pmrem.fromScene(env, 0.035);
   pmrem.dispose();
   env.traverse((o) => {
     if (o instanceof THREE.Mesh) {
@@ -114,18 +114,23 @@ function studioEnvironment(renderer: THREE.WebGLRenderer) {
       (o.material as THREE.Material).dispose();
     }
   });
-  return texture;
+  return environment;
 }
 
-/** The stream's spine. Ends are off-screen (near) or lost in fog (far), so wrap-around is invisible. */
+// Compose in viewport coordinates so the entire arc stays beside the wordmark
+// on wide screens and above it on phones. Z stores distance from the camera.
 function streamCurve(aspect: number) {
-  const pts = aspect >= 1
-    ? [[7.8, -5.2, 5], [3.9, -1.7, 2], [2.7, 0.5, -1], [3.5, 2.3, -5], [0.4, 3.6, -12], [-6, 2.4, -24]]
-    : [[4, -1, 5], [1.8, 0.9, 2], [-0.6, 2, -1], [-1.4, 3.4, -5], [0.8, 4.6, -12], [4, 3.6, -24]]; // S-curve across the top
-  return new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, "centripetal");
+  // Travel out of the fog, over the tower and past the lens. The final
+  // control point is outside the frame so the loop never snaps into view.
+  const points = aspect >= 1
+    ? [[-.39, .26, 31], [-.17, .37, 21], [.06, .54, 15], [.29, .49, 12],
+      [.39, .15, 10], [.46, -.23, 8], [.69, -.62, 6.5], [.92, -.99, 5], [1.35, -1.65, 4]]
+    : [[-1.35, .31, 31], [-.85, .43, 20], [-.37, .56, 15], [.08, .52, 12],
+      [.27, .34, 10], [.18, .14, 8], [.56, .02, 7], [1.1, -.03, 5.5], [1.9, -.06, 4]];
+  return new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
 }
 
-export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, onFirstFrame, navLabels = [], onNavigate }: Options) {
+export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, entrance }: Options) {
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
@@ -133,16 +138,21 @@ export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, o
     return null; // no WebGL: caller shows the CSS fallback
   }
 
-  const host = canvas.parentElement!;
-  const small = () => host.clientWidth < 768;
-  const mobile = small();
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, mobile ? 1.5 : 1.75));
+  const host = document.getElementById("hero")!;
+  const { state: flow, sample, sections } = createFlow(reducedMotion);
+  const tint = new THREE.Color();
+  const target = new THREE.Vector3(), turn = new THREE.Quaternion();
+  const tan = () => Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  // Match the header's mobile layout, including landscape phones.
+  let mobile = host.clientWidth <= 960;
+
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
-  scene.environment = studioEnvironment(renderer);
+  const environment = studioEnvironment(renderer);
+  scene.environment = environment.texture;
   scene.fog = new THREE.Fog(0x080909, 11, 33); // far objects sink into the background
 
   const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 60);
@@ -156,6 +166,8 @@ export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, o
 
   const material = new THREE.MeshPhysicalMaterial({
     color: 0xffffff, // tinted per instance
+    emissive: 0x804010,
+    emissiveIntensity: 0,
     metalness: 1,
     roughness: 0.27,
     clearcoat: 0.35,
@@ -163,7 +175,7 @@ export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, o
     envMapIntensity: 1.15,
   });
 
-  const counts = mobile ? { coins: 20, rupees: 6, dust: 140 } : { coins: 44, rupees: 13, dust: 320 };
+  const counts = { coins: lanes.length + 28, rupees: 7, dust: mobile ? 140 : 260 };
   const coinGeo = coinGeometry();
   const rupeeGeo = rupeeGeometry(0.14, 0.035);
   const coins = new THREE.InstancedMesh(coinGeo, material, counts.coins);
@@ -178,42 +190,36 @@ export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, o
       const c = mix < 0.55 ? CHAMPAGNE.clone().lerp(ANTIQUE, mix) : ANTIQUE.clone().lerp(BRONZE, (mix - 0.55) * 1.2);
       mesh.setColorAt(i, c);
       return {
-        t: (i + Math.random() * 0.8) / n, // evenly seeded along the stream, no clumps
-        speed: rand(0.008, 0.016),
-        offset: new THREE.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize().multiplyScalar(rand(0.2, 1.5)),
+        // Reserve the first coin instances for the four gutter animations.
+        start: mesh === coins ? Math.max(0, i - lanes.length) / (n - lanes.length) : (i + .375) / n,
+        offset: new THREE.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize().multiplyScalar(rand(.22, .92)),
         wobble: rand(0, Math.PI * 2),
         spin: new THREE.Vector3(rand(-1, 1), rand(-1, 1), rand(-0.5, 0.5)).multiplyScalar(spin),
         phase: new THREE.Vector3(rand(0, 6), rand(0, 6), rand(0, 6)),
         scale: rand(...scale),
       };
     });
-  const coinBodies = makeBodies(coins, counts.coins, [0.26, 0.5], 1.1);
-  const rupeeBodies = makeBodies(rupees, counts.rupees, [0.45, 0.78], 0.55);
+  // Dynamic instance bounds change with scroll and viewport orientation.
+  coins.frustumCulled = rupees.frustumCulled = false;
+  const coinBodies = makeBodies(coins, counts.coins, [.26, .46], .82);
+  const rupeeBodies = makeBodies(rupees, counts.rupees, [.39, .65], .55);
 
-  // The first coins double as navigation: parked on the visible stretch of the stream, larger and calmer
-  const navCount = Math.min(navLabels.length, coinBodies.length);
-  const navPos = Array.from({ length: navCount }, () => new THREE.Vector3());
-  const navHover = new Array<number>(navCount).fill(0);
-  coinBodies.slice(0, navCount).forEach((b) => (b.speed = 0));
-  // where the navigation coins hang, in screen space (-1..1), clear of the headline
-  const NAV_LANDSCAPE = [[0.2, 0.42], [0.55, 0.22], [0.3, -0.12], [0.6, -0.4]];
-  const NAV_PORTRAIT = [[-0.55, 0.42], [-0.12, 0.66], [0.52, 0.56], [0.22, 0.24]];
-  const navAnchor = navPos.map(() => new THREE.Vector3());
-  const restCam = camera.clone();
+  // Four foreground rupees float at different depths before peeling out to the gutters.
+  // Each entry is horizontal and vertical position in camera space, depth and radius.
+  const landscape = [[.24, .41, 8, .088], [.63, .17, 7, .093], [.35, -.17, 9, .086], [.69, -.47, 6, .096]];
+  const portrait = [[-.54, .5, 8, .095], [.52, .32, 6, .115], [-.28, .10, 9, .072], [.22, .59, 10, .07]];
+  const anchors = lanes.map(() => new THREE.Vector3());
   const placeAnchors = () => {
-    restCam.copy(camera);
-    restCam.position.set(0, 0, 10);
-    restCam.lookAt(0, 0.4, 0);
-    restCam.updateMatrixWorld();
-    const layout = camera.aspect < 1 ? NAV_PORTRAIT : NAV_LANDSCAPE;
-    navAnchor.forEach((a, i) => {
-      coinBodies[i].scale = camera.aspect < 1 ? 0.32 : 0.46;
-      const [x, y] = layout[i % layout.length];
-      // 8 units from the camera: in front of most of the stream
-      a.set(x, y, 0.5).unproject(restCam).sub(restCam.position).setLength(8).add(restCam.position);
+    const layout = camera.aspect < 1 ? portrait : landscape;
+    anchors.forEach((anchor, i) => {
+      const [x, y, depth, radius] = layout[i];
+      const half = depth * tan();
+      anchor.set(x * half * camera.aspect, y * half, -depth)
+        .applyAxisAngle(new THREE.Vector3(1, 0, 0), Math.atan(.04));
+      anchor.z += 10;
+      coinBodies[i].scale = 2 * radius * half * Math.min(1, camera.aspect);
     });
   };
-  let hovered = -1;
 
   // faint gold dust for atmosphere
   const dustPos = new Float32Array(counts.dust * 3);
@@ -230,143 +236,208 @@ export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, o
   scene.add(dust);
 
   let curve = streamCurve(1.7);
+  let gutterRatio = 0;
   const resize = () => {
-    const w = host.clientWidth, h = host.clientHeight;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    mobile = w <= 960;
+    gutterRatio = Math.min(80 / w, 0.05);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, mobile ? 1.5 : 1.75));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     curve = streamCurve(camera.aspect);
-    placeAnchors();
+
     // pull the camera back on narrow screens so the stream is not cropped
     camera.fov = camera.aspect < 1 ? 48 : 35;
     camera.updateProjectionMatrix();
+    placeAnchors();
   };
   resize();
 
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
   const p = new THREE.Vector3(), s = new THREE.Vector3();
-  const place = (mesh: THREE.InstancedMesh, bodies: Body[], time: number, dt: number) => {
-    bodies.forEach((b, i) => {
-      b.t = (b.t + b.speed * dt) % 1;
-      if (mesh === coins && i < navCount) {
-        // navigation coins hold their spot and sway face-on, so the ₹ and the target stay readable
-        p.copy(navAnchor[i]);
-        p.y += 0.06 * Math.sin(time * 0.8 + b.wobble);
-        e.set(Math.PI / 2 + 0.3 * Math.sin(time * 0.6 + b.wobble), 0.5 * Math.sin(time * 0.45 + b.wobble), 0);
-        navHover[i] += ((i === hovered ? 1 : 0) - navHover[i]) * (reducedMotion ? 1 : Math.min(1, dt * 10));
-        mesh.setColorAt(i, CHAMPAGNE.clone().lerp(WHITE, 0.25 * navHover[i]));
-        navPos[i].copy(p);
-        mesh.setMatrixAt(i, m.compose(p, q.setFromEuler(e), s.setScalar(b.scale * (1 + 0.14 * navHover[i]))));
-        return;
+  const place = (mesh: THREE.InstancedMesh, bodies: Body[], time: number) => {
+    const split = flow.split;
+    mesh.count = split === 1 ? (mesh === coins ? flow.count : 0) : bodies.length;
+    for (let i = 0; i < mesh.count; i++) {
+      const b = bodies[i];
+      if (mesh === coins && i < lanes.length) {
+        const phase = time * .48 + b.wobble;
+        p.copy(anchors[i]);
+        p.y += .095 * Math.sin(phase);
+        p.x += .065 * Math.cos(phase);
+        e.set(1.34 + .23 * Math.sin(phase + i), .28 * Math.cos(phase), lanes[i].side * .48 + .24 * Math.sin(phase));
+        q.setFromEuler(e);
+        let radius = b.scale;
+        if (split && i < flow.count) {
+          const lane = lanes[i];
+          const { distance, side } = lane;
+          const halfHeight = distance * tan();
+          const halfWidth = halfHeight * camera.aspect;
+          // Bounded world-space displacement projects to twice the travel at half the depth.
+          const wave = Math.sin(flow.phase + i * 1.6);
+          const rise = (wave * 1.8 + 0.1 * Math.sin(time * 0.65 + i)) * tan();
+          const size = lane.radius * 2 * Math.min(halfWidth, halfHeight);
+          const y = (1 - 2 * lane.y) * halfHeight + rise;
+          // Expose a rounded arc within the gutter, even on tall displays.
+          const inset = Math.min(size * 0.92, 2 * halfWidth * gutterRatio);
+          const x = halfWidth + size - inset * (1 + 0.08 * wave);
+          target.set(side * x, y, -distance)
+            .applyMatrix4(camera.matrixWorld);
+          p.lerp(target, split);
+          p.y += Math.sin(split * Math.PI) * (i < 2 ? 0.8 : -0.8);
+          turn.setFromEuler(e.set(Math.PI / 2 + lane.tilt + 0.09 * Math.sin(time * 0.35 + i),
+            -side * (0.31 + 0.22 * wave), lane.tilt * 0.6));
+          q.slerp(turn, split);
+          radius = THREE.MathUtils.lerp(radius, size, split);
+        } else radius *= 1 - split;
+        mesh.setMatrixAt(i, m.compose(p, q, s.setScalar(radius)));
+        continue;
       }
-      curve.getPointAt(b.t, p);
+      // One clock keeps the spacing intact even while the hero is off screen.
+      const progress = (b.start + time / 24) % 1;
+      curve.getPoint(progress, p);
+      const half = p.z * tan();
+      p.set(p.x * half * camera.aspect, (p.y + .04 / tan()) * half, 10 - p.z);
+      p.x += (i % 2 ? 1 : -1) * split * 4;
+      p.y += Math.sin(split * Math.PI) * 0.5;
       const breathe = Math.sin(time * 0.6 + b.wobble);
-      p.addScaledVector(b.offset, 1 + 0.18 * breathe);
+      p.addScaledVector(b.offset, Math.min(1, camera.aspect) * (1 + .12 * breathe));
       p.y += 0.12 * Math.sin(time * 0.9 + b.wobble);
       e.set(b.phase.x + time * b.spin.x, b.phase.y + time * b.spin.y, b.phase.z + time * b.spin.z);
-      // grow in from the far end so nothing pops into view
-      const grow = THREE.MathUtils.smoothstep(1 - b.t, 0, 0.08);
-      mesh.setMatrixAt(i, m.compose(p, q.setFromEuler(e), s.setScalar(b.scale * grow)));
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh === coins && navCount && mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  };
-
-  // screen position and radius (px, relative to the hero) of a navigation coin
-  const v = new THREE.Vector3();
-  const onScreen = (i: number) => {
-    const h = host.clientHeight;
-    v.copy(navPos[i]).project(camera);
-    const dist = camera.position.distanceTo(navPos[i]);
-    const r = (coinBodies[i].scale * (1 + 0.14 * navHover[i]) * h) / (2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
-    return { x: ((v.x + 1) / 2) * host.clientWidth, y: ((1 - v.y) / 2) * h, r };
-  };
-  const pick = (clientX: number, clientY: number) => {
-    const rect = host.getBoundingClientRect();
-    for (let i = 0; i < navCount; i++) {
-      const c = onScreen(i);
-      // generous target: coin spins edge-on, and the label below it counts too
-      if (Math.hypot(clientX - rect.left - c.x, clientY - rect.top - c.y - c.r * 0.4) < c.r * 1.5) return i;
+      const grow = THREE.MathUtils.smoothstep(progress, 0, .14)
+        * (1 - THREE.MathUtils.smoothstep(progress, .94, 1));
+      mesh.setMatrixAt(i, m.compose(p, q.setFromEuler(e), s.setScalar(b.scale * Math.min(1, camera.aspect * 1.55) * grow * (1 - split))));
     }
-    return -1;
+    mesh.instanceMatrix.needsUpdate = true;
   };
-  const placeLabels = () =>
-    navLabels.slice(0, navCount).forEach((el, i) => {
-      const c = onScreen(i);
-      const x = THREE.MathUtils.clamp(c.x, 64, host.clientWidth - 64); // keep the name on screen
-      el.style.transform = `translate3d(${x}px, ${c.y + c.r + 10}px, 0) translateX(-50%)`;
-      el.dataset.active = String(i === hovered);
-    });
 
   const pointer = { x: 0, y: 0 };
-  const overUi = (ev: Event) => (ev.target as Element | null)?.closest?.("a, button, input, textarea, select");
   const onPointer = (ev: PointerEvent) => {
-    if (!reducedMotion) {
-      pointer.x = (ev.clientX / window.innerWidth) * 2 - 1;
-      pointer.y = (ev.clientY / window.innerHeight) * 2 - 1;
-    }
-    // a coin's name is a link of its own: pointing at it lights its coin
-    const label = (ev.target as Element | null)?.closest?.(".hero-coin-label") as HTMLElement | null;
-    setHover(label ? navLabels.indexOf(label) : overUi(ev) ? -1 : pick(ev.clientX, ev.clientY));
-  };
-  const setHover = (next: number) => {
-    if (next === hovered) return;
-    hovered = next;
-    host.style.cursor = hovered >= 0 ? "pointer" : "";
-    if (reducedMotion) start(); // no loop running: redraw the still frame with the hover state
-  };
-  // keyboard focus on a coin's name lights the coin too
-  const onFocus = (ev: FocusEvent) => setHover(navLabels.indexOf(ev.target as HTMLElement));
-  const onBlur = () => setHover(-1);
-  const onClick = (ev: MouseEvent) => {
-    if (overUi(ev)) return;
-    const i = pick(ev.clientX, ev.clientY); // taps have no prior hover, so pick at click time
-    if (i >= 0) onNavigate?.(i);
+    if (entrance?.active || flow.curtain || reducedMotion) return;
+    pointer.x = (ev.clientX / window.innerWidth) * 2 - 1;
+    pointer.y = (ev.clientY / window.innerHeight) * 2 - 1;
   };
 
-  let raf = 0, last = performance.now(), time = 0, visible = true, first = true;
+  // Reuse the instanced coin buffer, lighting and environment for the opening shot.
+  let lean = 0;
+  function drawEntrance(elapsed: number, dt: number) {
+    const ease = THREE.MathUtils.smoothstep;
+    const press = ease(elapsed, 0, timing.burst);
+    const reveal = ease(elapsed, timing.burst, timing.settle);
+    const flare = press * (1 - reveal);
+    const portrait = camera.aspect < 1;
+    lean += (Number(entrance?.hover) - lean) * Math.min(1, dt * 8);
+    rupees.count = 0;
+    dust.visible = elapsed > timing.burst;
+    dustMat.opacity = reveal * 0.65;
+    key.intensity = 3 + lean + flare * 8;
+    material.emissive.setHex(0x835735);
+    material.emissiveIntensity = 0.4 + lean * 0.24 + flare * 1.6;
+    coins.setColorAt(0, tint.copy(CHAMPAGNE).lerp(WHITE, 0.32));
+    if (coins.instanceColor) coins.instanceColor.needsUpdate = true;
+    coins.count = elapsed < timing.burst ? 1 : portrait ? 5 : 9;
+    for (let i = 0; i < coins.count; i++) {
+      const depth = i ? 10 - (i % 4) - reveal : 7 - press;
+      const half = depth * tan();
+      let radius: number;
+      if (!i) {
+        const diameter = Math.min(canvas.clientHeight * .24, canvas.clientWidth * .41, 216);
+        radius = half * diameter / canvas.clientHeight * (1 + press * .23 + lean * .05)
+          * (1 - ease(elapsed, 530, 755));
+        p.set(0, half * (-.24 + .012 * Math.sin(time * 1.4)), -depth);
+        const tilt = (1 - press) * (1 - lean * .75);
+        e.set(Math.PI / 2 - .18 * tilt, (.33 + .11 * Math.sin(time)) * tilt, 0);
+      } else {
+        const angle = i * 2.4 + .3 + time * .035;
+        const outward = ease(elapsed, timing.burst, 1140) + .18 * ease(elapsed, timing.settle, timing.swap);
+        const side = i % 2 ? -1 : 1;
+        p.set(side * (.69 + .18 * Math.cos(angle)) * half * camera.aspect * outward,
+          half * (.76 * Math.sin(angle) * outward - .24 * (1 - reveal)), -depth);
+        radius = (.23 + .09 * (i % 4)) * reveal * (portrait ? .55 : 1);
+        e.set(1.3 + .55 * Math.sin(angle), angle + elapsed * .00045, angle);
+      }
+      p.applyMatrix4(camera.matrixWorld);
+      coins.setMatrixAt(i, m.compose(p, q.setFromEuler(e), s.setScalar(radius)));
+    }
+    coins.instanceMatrix.needsUpdate = true;
+  }
+
+  let raf = 0, last = performance.now(), time = 0, first = true, dirty = true;
   const frame = (now: number) => {
+    raf = 0;
+    if (document.hidden) return;
+    if (dirty) {
+      dirty = false;
+      sample(canvas.clientWidth, canvas.clientHeight);
+      canvas.style.opacity = String(flow.opacity);
+      // The curtain covers hero copy and the centre of the scene in lockstep.
+      const boundary = (1 - flow.curtain) * 100 + "%";
+      const blend = Math.min(flow.curtain * 120, 19) + "%";
+      canvas.style.setProperty("--curtain", boundary);
+      canvas.style.setProperty("--blend", blend);
+      const fade = flow.curtain
+        ? `linear-gradient(black calc(${boundary} - ${blend}), transparent ${boundary})`
+        : "";
+      host.parentElement?.style.setProperty("--hero-fade", fade || "none");
+      host.style.clipPath = flow.curtain ? "inset(0 0 " + flow.curtain * 100 + "%)" : "";
+    }
+    // Keep the curtain in sync on scroll, but stop WebGL after the mobile intro.
+    const elapsed = entrance?.started ? now - entrance.started : 0;
+    const opening = entrance?.active && elapsed < timing.swap;
+    if (mobile && !opening) {
+      canvas.style.visibility = "hidden";
+      return;
+    }
+    canvas.style.removeProperty("visibility");
     // rAF timestamps can predate `last` right after start(); a negative dt would push t below 0
     const dt = THREE.MathUtils.clamp((now - last) / 1000, 0, 0.05);
     last = now;
-    time += dt;
-    place(coins, coinBodies, time, dt);
-    place(rupees, rupeeBodies, time, dt);
+    if (!reducedMotion) time += dt;
+    if (!flow.opacity && !first) return;
     dust.rotation.y = time * 0.006;
     // gentle parallax: camera eases toward the pointer, always looking at the stream
     camera.position.x += (pointer.x * 0.7 - camera.position.x) * 0.04;
     camera.position.y += (-pointer.y * 0.45 - camera.position.y) * 0.04;
     camera.lookAt(0, 0.4, 0);
+    camera.updateMatrixWorld();
+
+    dustMat.opacity = 0.45 * (1 - flow.split);
+    dust.visible = flow.split < 1;
     // slow drift in the light so reflections keep moving across the metal
     rim.position.set(5 + Math.sin(time * 0.25) * 1.5, 1 + Math.cos(time * 0.2) * 1.2, 1);
     key.intensity = 2.2 + Math.sin(time * 0.35) * 0.25;
+    if (opening) {
+      drawEntrance(elapsed, dt);
+    } else {
+      material.emissive.setHex(0x804010);
+      material.emissiveIntensity = flow.split * 0.46;
+      place(coins, coinBodies, time);
+      place(rupees, rupeeBodies, time);
+    }
     renderer.render(scene, camera);
-    placeLabels();
     if (first) {
       first = false;
-      onFirstFrame?.();
+      entrance?.ready();
     }
-    if (!reducedMotion && visible) raf = requestAnimationFrame(frame);
+    if (!reducedMotion && flow.opacity) raf = requestAnimationFrame(frame);
   };
 
   const start = () => {
-    cancelAnimationFrame(raf);
+    dirty = true;
+    if (raf || document.hidden) return;
     last = performance.now();
     raf = requestAnimationFrame(frame);
   };
-  const io = new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    if (visible && !reducedMotion) start();
+  const ro = new ResizeObserver(entries => {
+    if (entries.some(entry => entry.target === canvas)) resize();
+    start();
   });
-  const ro = new ResizeObserver(() => {
-    resize();
-    if (reducedMotion) start(); // re-render the still frame at the new size
-  });
-  io.observe(host);
-  ro.observe(host);
+  ro.observe(canvas);
+  ro.observe(document.body);
+  sections.forEach(section => ro.observe(section));
+  window.addEventListener("scroll", start, { passive: true });
+  document.addEventListener("visibilitychange", start);
   window.addEventListener("pointermove", onPointer, { passive: true });
-  host.addEventListener("click", onClick);
-  host.addEventListener("focusin", onFocus);
-  host.addEventListener("focusout", onBlur);
   // reduced motion: one composed still frame, mid-flow
   if (reducedMotion) time = 12;
   start();
@@ -374,18 +445,17 @@ export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, o
   return {
     dispose() {
       cancelAnimationFrame(raf);
-      io.disconnect();
+      window.removeEventListener("scroll", start);
+      document.removeEventListener("visibilitychange", start);
       ro.disconnect();
       window.removeEventListener("pointermove", onPointer);
-      host.removeEventListener("click", onClick);
-      host.removeEventListener("focusin", onFocus);
-      host.removeEventListener("focusout", onBlur);
-      host.style.cursor = "";
+      host.style.clipPath = "";
+      host.parentElement?.style.removeProperty("--hero-fade");
       [coinGeo, rupeeGeo, dustGeo].forEach((g) => g.dispose());
       [material, dustMat].forEach((mt) => mt.dispose());
       coins.dispose();
       rupees.dispose();
-      scene.environment?.dispose();
+      environment.dispose();
       renderer.dispose();
     },
   };

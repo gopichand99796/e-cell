@@ -1,0 +1,193 @@
+html[data-rise] { overflow: hidden; }
+html[data-rise]:not([data-rise="opening"]) .capital-flow { z-index: 101; mask: none; }
+html[data-rise="loading"] .capital-flow { visibility: hidden; }
+#rise { --diameter: min(24dvh, 41vw, 216px); color: var(--color-ivory); }
+#rise > * { position: fixed; }
+.rise-sky, .rise-clouds, .rise-light { inset: 0; overflow: hidden; pointer-events: none; }
+.rise-sky { z-index: 100; background: #070605; perspective: 950px; }
+.rise-haze, .rise-tower, .rise-halo { position: absolute; inset: 0; }
+.rise-haze {
+  inset: -10%; background: url(/images/rise-clouds.webp) center / cover;
+  filter: saturate(.57); opacity: .26;
+  animation: haze 16s ease-in-out infinite alternate;
+}
+@keyframes haze { to { transform: translate3d(6%, -3%, 0) scale(1.1); } }
+.rise-halo {
+  background: radial-gradient(ellipse at 50% 62%, #efad5099, #ae62172b 24%, transparent 49%),
+    radial-gradient(ellipse, transparent 20%, #050504d9 95%);
+}
+/* Keep the glow behind the metal so the embossed face stays legible. */
+:is([data-rise="waiting"], [data-rise="playing"]) .rise-halo::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 62%;
+  width: calc(var(--diameter) * 2.1);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: radial-gradient(closest-side, #ffe5a8 41%, #ffc063bb 48%, #d18a3540 62%, transparent);
+  animation: gild 3.6s ease-in-out infinite alternate;
+}
+[data-rise="playing"] .rise-halo::before { animation: ignite .64s ease-out forwards; }
+@keyframes ignite {
+  from { opacity: .84; }
+  to { opacity: 0; transform: scale(1.45); }
+}
+@keyframes gild {
+  from { opacity: .68; transform: scale(.98); }
+  to { opacity: .95; transform: scale(1.04); }
+}
+.rise-tower {
+  background: url(/images/nitt-clock-tower.jpg) center 15% / auto 106% no-repeat;
+  top: 52%; mask-image: linear-gradient(transparent, black 12%, black 48%, transparent); mix-blend-mode: screen; opacity: 0;
+}
+.rise-brand {
+  z-index: 102; left: 0; width: 100%; top: 30%; transform: translateY(-50%);
+  text-align: center; pointer-events: none; line-height: 1;
+  text-shadow: 0 3px 24px #100a05;
+}
+.rise-brand img { width: auto; height: min(10dvh, 17vw); margin: 0 auto 2dvh; }
+.rise-brand div {
+  font-size: min(9dvh, 15vw); font-weight: 700; letter-spacing: .15em; padding-left: .15em;
+}
+.rise-brand strong, .rise-enter span {
+  font-size: min(1.85dvh, 3.6vw); font-weight: 600; letter-spacing: .42em;
+  color: var(--color-champagne); padding-left: .42em;
+}
+.rise-brand strong { display: block; margin-top: 1.4dvh; }
+.rise-brand strong::before, .rise-brand strong::after {
+  content: ""; display: inline-block; vertical-align: middle; width: 2.5em;
+  height: 1px; background: currentColor; margin: 0 1em; opacity: .55;
+}
+.rise-brand span { color: var(--color-champagne); }
+.rise-brand p {
+  position: absolute; width: 100%; margin-top: 3dvh; opacity: 0;
+  font-size: min(3dvh, 5vw); font-weight: 500;
+}
+.rise-enter { cursor: pointer; z-index: 103; }
+.rise-enter {
+  width: var(--diameter); aspect-ratio: 1; border-radius: 50%;
+  left: 50%; top: 62%; transform: translate(-50%,-50%);
+}
+.rise-enter span {
+  position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap;
+  top: 121%; font-size: clamp(.62rem, 1.4dvh, .86rem);
+}
+.rise-enter:disabled { visibility: hidden; }
+
+#rise button:focus-visible { outline: 1px solid var(--color-champagne); outline-offset: 7px; }
+.rise-light {
+  z-index: 104; opacity: 0; mix-blend-mode: screen;
+  background: radial-gradient(ellipse at 50% 62%, #fff0bf 3%, #eda938eb 13%, #cb781858 32%, transparent 67%);
+}
+.rise-note {
+  position: absolute; top: 50%; left: 50%; opacity: 0;
+  width: min(21vw, 36dvh); aspect-ratio: 2.15; border: 4px double #f3c471;
+  background: linear-gradient(105deg,#321d0c99,#ae722d55), url(/images/campus/orion.jpg) center/cover;
+  color: #ffe3a6; font: 600 min(1.9vw,3dvh) var(--font-space-grotesk);
+  padding: .55em; box-shadow: inset 0 0 1em #1a0c02;
+}
+.rise-note span { float: right; font-size: 1.4em; }
+.rise-note small { display: block; margin-top: 1em; font-size: .4em; letter-spacing: .14em; }
+.rise-note:nth-last-child(4) { --x: -40vw; --y: -18vh; --r: -24deg; }
+.rise-note:nth-last-child(3) { --x: 39vw; --y: 24vh; --r: -32deg; }
+.rise-note:nth-last-child(2) { --x: -33vw; --y: 33vh; --r: 18deg; }
+.rise-note:last-child { --x: 32vw; --y: -36vh; --r: 17deg; }
+[data-rise="playing"] .rise-note { animation: notes 2.62s .62s cubic-bezier(.14,.76,.18,1) both; }
+@keyframes notes {
+  from { transform: translate(-50%, -50%) translateZ(-650px) rotateY(70deg); opacity: 0; }
+  11% { opacity: 0; }
+  28% { opacity: .82; }
+  to { transform: translate(-50%, -50%) translate3d(var(--x),var(--y),65px) rotate(var(--r)) rotateX(37deg) rotateY(-23deg); opacity: .85; }
+}
+[data-rise="playing"] .rise-light { animation: pulse 1.65s both; }
+@keyframes pulse {
+  from { opacity: 0; transform: scale(.25); }
+  39% { opacity: .98; transform: scale(1.35); }
+  to { opacity: 0; transform: scale(2); }
+}
+[data-rise="playing"] .rise-brand { animation: crown 1s .5s both; }
+@keyframes crown { to { top: 32%; transform: translateY(-50%) scale(1.12); } }
+[data-rise="playing"] .rise-brand p, [data-rise="playing"] .rise-tower {
+  animation: disclose .54s 1s both;
+}
+@keyframes disclose { to { opacity: 1; } }
+[data-rise="opening"] :is(.rise-brand,.rise-sky,.rise-light) { visibility: hidden; }
+
+/* Soft, irregular edges keep the moving banks from reading as straight wipes. */
+.rise-clouds { z-index: 105; }
+.rise-clouds::before {
+  content: "";
+  position: absolute;
+  inset: -8%;
+  background: url(/images/rise-clouds.webp) center / cover;
+  opacity: 0;
+  filter: saturate(.56) brightness(.76);
+}
+[data-rise="playing"] .rise-clouds::before { animation: mist .7s 2.91s both; }
+[data-rise="opening"] .rise-clouds::before { animation: clear-mist .86s both; }
+@keyframes mist { to { opacity: 1; transform: scale(1.06); } }
+@keyframes clear-mist {
+  from { opacity: 1; transform: scale(1.06); }
+  to { opacity: 0; transform: scale(1.19); }
+}
+.rise-clouds i {
+  position: absolute;
+  inset: -27%;
+  background: url(/images/rise-clouds.webp) center / cover;
+  filter: saturate(.58) brightness(.88);
+  opacity: 0;
+  mask-image: url(/images/cloud-bank.svg);
+}
+.rise-clouds i:nth-child(1) { --dx: -79%; --dy: 9%; --zoom: 1.12; --delay: 2.32s; }
+.rise-clouds i:nth-child(2) { --dx: 80%; --dy: -6%; --zoom: 1.22; --delay: 2.42s; background-position: 90% 50%; }
+.rise-clouds i:nth-child(3) { --dx: 12%; --dy: -77%; --zoom: 1.04; --delay: 2.51s; background-position: 10% 50%; }
+.rise-clouds i:nth-child(4) { --dx: -8%; --dy: 80%; --zoom: 1.27; --delay: 2.61s; background-position: 65% 50%; }
+:is([data-rise="playing"], [data-rise="opening"]) .rise-clouds i {
+  animation: shroud 1s var(--delay) cubic-bezier(.36,.06,.31,1) both;
+}
+[data-rise="opening"] .rise-clouds i { animation: part 1.48s ease-in-out both; }
+[data-rise="opening"] .rise-clouds i:nth-child(odd) { animation-duration: 1.23s; }
+@keyframes shroud {
+  from { transform: translate3d(var(--dx),var(--dy),0); opacity: 0; }
+  40%, to { opacity: 1; }
+  to { transform: scale(var(--zoom)); }
+}
+@keyframes part {
+  from { transform: scale(var(--zoom)); opacity: 1; }
+  52% { opacity: .94; }
+  to { transform: translate3d(var(--dx),var(--dy),0) scale(1.44); opacity: 0; }
+}
+@media (max-width: 700px) {
+  .rise-note:nth-last-child(-n+2), .rise-clouds i:nth-child(n+3) { display: none; }
+  .rise-clouds i { filter: none; }
+  .rise-note { width: 33vw; font-size: 3vw; }
+}
+
+/* The server-rendered cover stays in place until the first WebGL frame. */
+html:has(#rise[data-boot]) { overflow: hidden; }
+#rise[data-boot] .rise-enter { display: none; }
+.rise-loader { display: none; }
+#rise[data-boot] .rise-loader,
+[data-rise="loading"] .rise-loader {
+  display: block;
+  z-index: 102;
+  top: 62%;
+  left: 50%;
+  translate: -50% -50%;
+  width: min(34vw, 154px);
+  height: 2px;
+  overflow: hidden;
+  background: #e7c58d29;
+}
+.rise-loader::after {
+  content: "";
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, #ffe2ac, transparent);
+  animation: rise-loading 1.25s ease-in-out infinite;
+}
+@keyframes rise-loading {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}

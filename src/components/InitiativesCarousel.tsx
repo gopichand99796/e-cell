@@ -2,127 +2,178 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { createNoteCarousel, rosette, slotStyle } from "@/components/noteCarousel";
-import { initiatives } from "@/content/ecell";
+import { rosette } from "./noteCarousel";
+import { initiatives, type Initiative } from "@/content/ecell";
+import "./corridor.css";
 
-const N = initiatives.length;
+const count = initiatives.length;
 const pad = (n: number) => String(n).padStart(2, "0");
-// starting offset of each note from the centre, wrapped: E-Summit in front, Build 0 to 1 on its left
-const wrap = (o: number) => ((((o + N / 2) % N) + N) % N) - N / 2;
+const camera = {
+  screensPerStop: .87, perspective: .54, spacing: .79,
+  offset: .175, height: .44, angle: 48, near: .86,
+};
+// Offset the upper and lower rows so the six lanes pass at different times.
+const rows = [
+  { level: 0, phase: 0 },
+  { level: -1, phase: 2.67 },
+  { level: 1, phase: -2.67 },
+];
+const clamp = (n: number) => Math.max(0, Math.min(1, n));
 
+function Banknote({ item, number }: { item: Initiative; number: string }) {
+  return (
+    <span className="note" aria-hidden>
+      <span className="note-photo">
+        <Image src={item.image} alt="" fill sizes="(max-width: 760px) 86vw, 36vw" draggable={false} />
+      </span>
+      <span className="note-panel">
+        <span className="flex items-start justify-between">
+          <span className="note-issuer">E-Cell · NIT Trichy</span>
+          <span className="note-denom">{number}</span>
+        </span>
+        <span className="note-name">{item.name}</span>
+        <span className="flex items-end justify-between">
+          <span>
+            <span className="note-promise">Backed by ideas</span>
+            <span className="note-serial">EC {number} · NITT · 2005</span>
+          </span>
+          <span className="note-seal">₹</span>
+        </span>
+      </span>
+      <span className="note-microprint">{"ENTREPRENEURSHIP CELL · NIT TIRUCHIRAPPALLI · ".repeat(6)}</span>
+    </span>
+  );
+}
+
+function Description({ item }: { item: Initiative }) {
+  return (
+    <>
+      <h3 className="font-display">{item.name}</h3>
+      {item.body.slice(0,2).map(text => <p key={text}>{text}</p>)}
+      {item.points && <ul>{item.points.map(point => <li key={point}>{point}</li>)}</ul>}
+      {item.body.slice(2).map(text => <p key={text}>{text}</p>)}
+    </>
+  );
+}
 
 export default function InitiativesCarousel() {
+  const section = useRef<HTMLElement>(null);
   const [active, setActive] = useState(0);
-  const stage = useRef<HTMLDivElement>(null);
-  const ctrl = useRef<ReturnType<typeof createNoteCarousel>>(null);
 
   useEffect(() => {
-    const c = createNoteCarousel(stage.current!, {
-      reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-      onChange: setActive,
-    });
-    ctrl.current = c;
-    return c.dispose;
+    const root = section.current!;
+    const stage = root.querySelector<HTMLElement>(".corridor-stage")!;
+    const column = root.querySelector<HTMLElement>(".corridor-column")!;
+    const notes = Array.from(root.querySelectorAll<HTMLDivElement>(".corridor-note"));
+    const motion = matchMedia("(prefers-reduced-motion: no-preference) and (min-width: 761px) and (min-height: 620px)");
+    let frame = 0, last = -1, range = 0, width = 0, height = 0;
+    let enabled = false;
+    let inView = true;
+
+    function draw() {
+      frame = 0;
+      if (!enabled) return;
+      const top = root.getBoundingClientRect().top;
+      const travel = clamp(-top / range) * (count - 1);
+      const index = Math.round(travel);
+      if (index !== last) {
+        last = index;
+        setActive(index);
+      }
+      // Recycle only outside the visible depth range. Perspective accelerates
+      // the near notes, and the final outward bend carries them off screen.
+      notes.forEach((note, i) => {
+        const { level, phase } = rows[i % rows.length];
+        const origin = Math.floor(i / rows.length) + phase;
+        const cycle = Math.ceil((travel - origin - camera.near) / count);
+        const step = origin + cycle * count;
+        const distance = step - travel;
+        const side = Math.abs(Math.round(step) % 2) ? 1 : -1;
+        const approach = clamp(-distance / camera.near);
+        const depth = -distance * camera.spacing * width * camera.perspective;
+        const x = side * width * (camera.offset + .19 * approach ** 2);
+        const y = level * height * camera.height;
+        const fade = clamp((distance + camera.near) / .52) * clamp((count - camera.near - distance) / 1.5);
+        const wall = note.parentElement!;
+        const direction = side < 0 ? "left" : "right";
+        if (wall.dataset.side !== direction) wall.dataset.side = direction;
+        wall.style.zIndex = String(45 - Math.round(step * 3));
+        note.style.transform = `translate(-50%,-50%) translate3d(${x}px,${y}px,${depth}px) rotateY(${-side * camera.angle}deg) rotateX(${level * 4}deg)`;
+        note.style.opacity = String(fade * fade * (3 - 2 * fade) * (1 - .126 * Math.max(distance, 0)));
+      });
+    }
+    function schedule() {
+      if (enabled && inView && !frame) frame = requestAnimationFrame(draw);
+    }
+    function measure() {
+      root.toggleAttribute("data-travel", motion.matches);
+      const inset = parseFloat(getComputedStyle(stage).paddingTop);
+      enabled = motion.matches && column.offsetHeight <= stage.clientHeight - inset - 24;
+      root.toggleAttribute("data-travel", enabled);
+      for (const note of notes) {
+        if (!enabled) {
+          note.style.removeProperty("transform");
+          note.style.removeProperty("opacity");
+        }
+      }
+      if (!enabled) return;
+      width = stage.clientWidth;
+      height = stage.clientHeight;
+      range = root.offsetHeight - height;
+      draw();
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      root.toggleAttribute("data-in-view", inView);
+      if (inView) schedule();
+    }, { rootMargin: "160px" });
+    observer.observe(root);
+    measure();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", measure);
+    motion.addEventListener("change", measure);
+    let live = true;
+    document.fonts.ready.then(() => { if (live) measure(); });
+    return () => {
+      live = false;
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", measure);
+      motion.removeEventListener("change", measure);
+    };
   }, []);
 
-  const current = initiatives[active];
-
   return (
-    <div className="note-scene mt-[clamp(2rem,5vw,3.5rem)]">
-      <div
-        ref={stage}
-        role="region"
-        aria-roledescription="carousel"
-        aria-label="E-Cell initiatives"
-        tabIndex={0}
-        className="note-stage relative touch-pan-y select-none outline-none focus-visible:ring-1 focus-visible:ring-champagne/60"
-        style={{ "--rosette": rosette } as CSSProperties}
-      >
-        <div aria-hidden className="note-floor" />
-        {initiatives.map((it, i) => {
-          const o = wrap(i);
-          const st = slotStyle(o);
-          return (
-            <div
-              key={it.name}
-              data-offset={o}
-              role="group"
-              aria-roledescription="slide"
-              aria-label={`${i + 1} of ${N}: ${it.name}`}
-              aria-hidden={o !== 0}
-              className={`note-slot ${o === 0 ? "is-front" : ""}`}
-              style={{ transform: st.transform, opacity: st.opacity, zIndex: st.zIndex }}
-            >
-              <article className="note">
-                <div className="note-photo">
-                  <Image src={it.image} alt={`Photo from ${it.name}`} fill sizes="(max-width: 768px) 50vw, 420px" draggable={false} />
-                </div>
-                <div className="note-panel">
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="note-issuer">E-Cell · NIT Trichy</p>
-                    <span className="note-denom" aria-hidden>
-                      {pad(i + 1)}
-                    </span>
-                  </div>
-                  <h3 className="note-name">{it.name}</h3>
-                  <div className="flex items-end justify-between gap-3">
-                    <div>
-                      <p className="note-promise">Backed by ideas</p>
-                      <p className="note-serial" aria-hidden>
-                        EC {pad(i + 1)} · NITT · 2005
-                      </p>
-                    </div>
-                    <span className="note-seal" aria-hidden>
-                      ₹
-                    </span>
-                  </div>
-                </div>
-                <span aria-hidden className="note-shade" style={{ opacity: st.shade }} />
-                <p className="note-microprint" aria-hidden>
-                  {"ENTREPRENEURSHIP CELL · NIT TIRUCHIRAPPALLI · ".repeat(6)}
-                </p>
-              </article>
+    <section id="events" ref={section} className="corridor" aria-labelledby="events-title"
+      style={{ "--rosette": rosette, "--lens": camera.perspective * 100 + "vw",
+        "--travel": (count - 1) * camera.screensPerStop * 100 + "svh" } as CSSProperties}>
+      <div className="corridor-stage">
+        <div className="campus-bg campus-library" aria-hidden />
+        <div className="corridor-column">
+          <header>
+            <h2 id="events-title">Initiatives</h2>
+            <div className="corridor-progress" aria-live="polite">
+              {pad(active + 1)} <span>/ {pad(count)}</span>
+              <span className="sr-only">{initiatives[active].name}</span>
             </div>
-          );
-        })}
-      </div>
-
-      <div className="mt-[clamp(1.5rem,3vw,2.5rem)] flex items-center justify-center gap-6">
-        <button type="button" onClick={() => ctrl.current?.step(-1)} aria-label="Previous initiative" className="note-arrow">
-          ←
-        </button>
-        <p aria-live="polite" className="min-w-[5.5rem] text-center text-[0.8rem] font-medium tracking-[0.24em] text-ivory/70 tabular-nums">
-          <span className="text-champagne">{pad(active + 1)}</span> / {pad(N)}
-          <span className="sr-only">: {current.name}</span>
-        </p>
-        <button type="button" onClick={() => ctrl.current?.step(1)} aria-label="Next initiative" className="note-arrow">
-          →
-        </button>
-      </div>
-
-      <div className="mx-auto mt-[clamp(2rem,4vw,3rem)] grid max-w-[64rem] gap-4 md:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] md:gap-16">
-        <p className="font-display text-[clamp(1.75rem,3vw,2.5rem)] font-semibold leading-[1.05] tracking-[-0.025em] text-ivory">{current.name}</p>
-        <div className="flex max-w-[38rem] flex-col gap-4 text-[1rem] leading-[1.75] text-ivory/68">
-          {current.body.slice(0, current.points ? 2 : undefined).map((p) => (
-            <p key={p.slice(0, 24)}>{p}</p>
-          ))}
-          {current.points && (
-            <>
-              <ul className="flex flex-col gap-2 text-ivory/80">
-                {current.points.map((pt) => (
-                  <li key={pt} className="flex gap-3">
-                    <span aria-hidden className="mt-[0.8em] h-px w-3 shrink-0 bg-antique" />
-                    {pt}
-                  </li>
+          </header>
+          <div className="corridor-list">
+            {initiatives.map((item, i) => (
+              <article key={item.name} data-active={active === i}>
+                {rows.map(({ level }) => (
+                  <div className="corridor-wall" key={level} aria-hidden>
+                    <div className="corridor-note">
+                      <Banknote item={item} number={pad(i + 1)} />
+                    </div>
+                  </div>
                 ))}
-              </ul>
-              {current.body.slice(2).map((p) => (
-                <p key={p.slice(0, 24)}>{p}</p>
-              ))}
-            </>
-          )}
+                <div className="corridor-text"><Description item={item} /></div>
+              </article>
+            ))}
+          </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

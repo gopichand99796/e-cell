@@ -1,9 +1,11 @@
 // Copied from the official site, https://e-cellnitt.org/ (October 2026). Keep in sync with it.
 
-export const about = [
-  "Established in 2005, E-Cell NIT Trichy has always strived to foster the spirit of entrepreneurial thought and enterprise into the talented minds of our campus. Whether through events, guest lectures, or workshops, the underlying principles have always remained the same, driven forward by a team of strong and motivated individuals every year.",
-  "We seek to develop a vibrant startup culture, community, and ecosystem on our campus and enable the dreams of young budding entrepreneurs to take their ideas to the next level.",
-];
+export const about = {
+  introduction: "Since 2005, E-Cell NIT Trichy has fostered entrepreneurship on campus through events, guest lectures and workshops.",
+  mission: "We help students test ideas, build prototypes and learn from founders who have started ventures of their own.",
+  focus: ["Ideation & validation", "Prototyping & growth", "Community & mentorship"],
+  vision: "We want every student at NIT Trichy with an idea to find the people, skills and support to build a venture.",
+};
 
 export type Initiative = { name: string; image: string; body: string[]; points?: string[] };
 
@@ -74,8 +76,7 @@ export const initiatives: Initiative[] = [
 ];
 
 export const contact = {
-  person: { name: "Ritik Siklighar", role: "President", phone: "+91 82790 85977" },
-  email: "sikkritik@gmail.com",
+  president: { name: "Bavin", phone: "+91 74183 17065" },
   address: "Tanjore Main Road, National Highway 67, Near BHEL Trichy, Tiruchirappalli, Tamil Nadu 620015",
   socials: [
     { label: "Instagram", href: "https://www.instagram.com/ecellnitt/" },
@@ -87,29 +88,105 @@ export const contact = {
   members: "https://e-cellnitt.org/members.html",
 };
 
-// The four navigation coins in the hero. Paths start with "/" so the same links work from the Members page.
-// `header` marks the ones the text header also shows on the homepage, where the coins carry the rest.
 export const nav = [
-  { label: "Home", href: "/#home", header: false },
-  { label: "About", href: "/#about", header: true },
-  { label: "Initiatives", href: "/#events", header: false },
-  { label: "Members", href: "/#members", header: true },
-  { label: "Contact", href: "/#contact", header: true, coin: false },
+  { label: "Home", href: "#home" },
+  { label: "About", href: "#about" },
+  { label: "Impact", href: "#impact" },
+  { label: "Initiatives", href: "#events" },
+  { label: "Past Speakers", href: "#speakers" },
+  { label: "Members", href: "#members" },
+  { label: "Contact", href: "#contact" },
 ];
 
 // "Our impact" figures. Each one is historical and tied to its edition or period, not a cumulative total.
 export const stats = [
-  { value: 21, label: "Years of legacy", detail: "Since 2005" }, // about[0]: established in 2005
+  { value: 21, label: "Years of legacy", detail: "Since 2005" }, // about.introduction: established in 2005
   { value: 1000, suffix: "+", label: "E-Summit participants", detail: "2025 edition" }, // E-Summit text
   { value: 120, suffix: "+", label: "Students at HeadStart", detail: "2025 edition" }, // HeadStart text
 ];
 
-// From the team screenshot supplied on 2026-10-16, in its order. Photos are cropped from it.
-// The surname is spelled "Siglikhar" there and "Siklighar" in the contact details above; confirm which is right.
-export const members = [
-  { name: "Ritik Siglikhar", role: "President", photo: "/images/members/ritik-siglikhar.jpg" },
-  { name: "Tharun Kumar", role: "Treasurer & Overall Co-ordinator", photo: "/images/members/tharun-kumar.jpg" },
-  { name: "Fazal Khan", role: "Chairperson", photo: "/images/members/fazal-khan.jpg" },
-  { name: "Nehal", role: "Head of Campus Start-ups", photo: "/images/members/nehal.jpg" },
-  { name: "Dev Kumar Mishra", role: "Head of Club Affairs", photo: "/images/members/dev-kumar-mishra.jpg" },
+export type TeamMember = { name: string; role: string; photo: string };
+
+function department(team: string, names: string[]): TeamMember[] {
+  return names.map(name => ({
+    name,
+    role: `${team} Manager`,
+    photo: `/images/managers/${name.toLowerCase().replaceAll(" ", "-")}.webp`,
+  }));
+}
+
+export const managers = [
+  ...department("Operations", [
+    "Ahmed Yaseen",
+    "Abinesh R",
+    "Ashwitha Gollapalli",
+    "Buvanesh Pulugarajan",
+    "Ananya Kaushik",
+    "Dhruv Nikalje",
+    "Arya Sutar",
+    "Abhijith K",
+    "Sravan Ravilla",
+    "Sura Poojitha",
+    "Vnsh Kalra",
+    "Vraja VC",
+    "Ganesh Bhavaraju",
+    "Saksham Tiwari",
+    "Mehul Baria",
+    "Manish Ghule",
+    "Muddasu Jasmine",
+    "Nithura T Doss",
+    "Samarth",
+    "Abhirami",
+  ]),
+  ...department("Design", [
+    "Nilesh Kumar",
+    "Abhishek Srujan",
+    "Sruthi Pulavarty",
+    "Sneha Kumari",
+  ]),
+  ...department("Tech", [
+    "Hiba",
+    "Naveen Kumar",
+    "Nitesh Kumar",
+    "Abhishek Patil",
+    "Pradeep R",
+    "Pavithra Bandi",
+    "Bhupesh Sundar",
+  ]),
 ];
+
+export const coreMembers: TeamMember[] = [
+  contact.president.name,
+  "Aakaash",
+  "Amritansh",
+  "Amrutha Varshini",
+  "Anindita",
+  "Aritra Dey",
+  "Ayush",
+  "Garvv",
+  "Hem Sai",
+  "Ishan Chandra",
+  "Kaif",
+  "Kartikeyan TS",
+  "Kuldeep",
+  "Achyuth Sai",
+  "Lakshana",
+  "Madhumitha",
+  "Nisha",
+  "Pratiksha Ekka",
+  "Preyash",
+  "Sarithra",
+  "Sameeksha",
+  "Sharmila",
+  "Tejas",
+  "Tulsi Patidar",
+  "Vaishnavi",
+  "Vedavarshini",
+  "Yash",
+  "Yashwanth",
+  "Amitesh",
+].map(name => ({
+  name,
+  role: name === contact.president.name ? "President" : "Core",
+  photo: `/images/core/${name.toLowerCase().replaceAll(" ", "-")}.webp`,
+}));
