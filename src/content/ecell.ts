@@ -145,13 +145,13 @@ export const managers = [
 ];
 
 export const coreMembers: TeamMember[] = [
-  "Tejas",
-  "Tulsi Patidar",
-  "Kaif",
-  contact.president.name,
-  "Hem Sai",
-].map(name => ({
+  { name: "Tejas", role: "Treasurer" },
+  { name: "Tulsi Patidar", role: "External Affairs" },
+  { name: "Kaif", role: "Internal Affairs" },
+  { name: contact.president.name, role: "President" },
+  { name: "Hem Sai", role: "Chairperson" },
+].map(({ name, role }) => ({
   name,
-  role: name === contact.president.name ? "President" : "Core",
+  role,
   photo: `/images/core/${name.toLowerCase().replaceAll(" ", "-")}.webp`,
 }));
