@@ -94,6 +94,12 @@ export default function Hero() {
               Where bold ideas find <span className="text-champagne">capital.</span>
             </p>
           </div>
+          <a href="#about" className="hero-scroll" aria-label="Scroll down to About E-Cell">
+            Scroll down
+            <svg aria-hidden width="24" height="16" viewBox="0 0 24 16" fill="none" stroke="currentColor" strokeWidth="1.6">
+              <path d="m4 2 8 6 8-6M4 8l8 6 8-6" />
+            </svg>
+          </a>
         </div>
       </section>
     </>

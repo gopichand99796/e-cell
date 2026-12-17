@@ -405,7 +405,23 @@ h3 {
   .hero-wordmark { font-size: min(15vw, 27svh); }
   .hero-exit p:last-child { font-size: clamp(1rem, 4.4svh, 1.3rem); }
 }
+.hero-scroll { display: none; }
 @media (max-width: 960px) {
+  .hero-scroll {
+    position: absolute;
+    bottom: max(4svh, env(safe-area-inset-bottom));
+    left: 50%;
+    translate: -50% 0;
+    display: grid;
+    justify-items: center;
+    gap: .45rem;
+    padding: .65rem 1rem;
+    color: var(--color-champagne);
+    font: 600 .7rem/1.2 var(--font-space-grotesk), sans-serif;
+    text-transform: uppercase;
+    letter-spacing: .2em;
+    text-shadow: 0 1px 4px #000;
+  }
   .hero-tower {
     inset: 0;
     width: 100%;
