@@ -142,7 +142,7 @@ export const managers = [
     "Nitesh Kumar",
     "Saksham Tiwari",
     "Buvanesh Pulugarajan",
-    "Arya Sutar",
+    "Aarya Sutar",
   ]),
 ];
 
