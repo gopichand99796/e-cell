@@ -107,42 +107,42 @@ export const stats = [
 
 export type TeamMember = { name: string; role: string; photo: string };
 
-function department(team: string, names: string[]): TeamMember[] {
-  return names.map(name => ({
+function department(team: string, members: [name: string, filename: string][]): TeamMember[] {
+  return members.map(([name, filename]) => ({
     name,
     role: `${team} Manager`,
-    photo: `/images/managers/${name.toLowerCase().replaceAll(" ", "-")}.webp`,
+    photo: "/images/managers/" + filename,
   }));
 }
 
 export const managers = [
   ...department("Operations", [
-    "Ananya Kaushik",
-    "Abhijith K",
-    "Sravan Ravilla",
-    "Vraja VC",
-    "Ganesh Bhavaraju",
-    "Manish Ghule",
-    "Samarth",
-    "Abhirami",
+    ["Ananya Kaushik", "ananya-kaushik.webp"],
+    ["Abhijith K", "abhijith-k.webp"],
+    ["Sravan Ravilla", "sravan-ravilla.webp"],
+    ["Vraja VC", "vraja-vc.webp"],
+    ["Ganesh Bhavaraju", "ganesh-bhavaraju.webp"],
+    ["Manish Ghule", "manish-ghule.webp"],
+    ["Samarth", "samarth.webp"],
+    ["Abhirami", "abhirami.webp"],
   ]),
   ...department("Design", [
-    "Abhishek Srujan",
-    "Sruthi Pulavarty",
-    "Sneha Kumari",
+    ["Abhishek Srujan", "abhishek-srujan.webp"],
+    ["Sruthi Pulavarty", "sruthi-pulavarty.webp"],
+    ["Sneha Kumari", "sneha-kumari.webp"],
   ]),
   ...department("Tech", [
-    "Ashwitha Gollapalli",
-    "Navin Kumar",
-    "Abhishek Patil",
-    "Pradeep R",
-    "Bhupesh Sundar",
+    ["Ashwitha Gollapalli", "ashwitha-gollapalli.webp"],
+    ["Navin Kumar", "naveen-kumar.webp"],
+    ["Abhishek Patil", "abhishek-patil.webp"],
+    ["Pradeep R", "pradeep-r.webp"],
+    ["Bhupesh Sundar", "bhupesh-sundar.webp"],
   ]),
   ...department("AI and Automation", [
-    "Nitesh Kumar",
-    "Saksham Tiwari",
-    "Buvanesh Pulugarajan",
-    "Aarya Sutar",
+    ["Nitesh Kumar", "nitesh-kumar.webp"],
+    ["Saksham Tiwari", "saksham-tiwari.webp"],
+    ["Buvanesh Pulugarajan", "buvanesh-pulugarajan.webp"],
+    ["Aarya Sutar", "arya-sutar.webp"],
   ]),
 ];
 
