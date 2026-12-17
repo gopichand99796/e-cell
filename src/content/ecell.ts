@@ -117,15 +117,11 @@ function department(team: string, names: string[]): TeamMember[] {
 
 export const managers = [
   ...department("Operations", [
-    "Ashwitha Gollapalli",
-    "Buvanesh Pulugarajan",
     "Ananya Kaushik",
-    "Arya Sutar",
     "Abhijith K",
     "Sravan Ravilla",
     "Vraja VC",
     "Ganesh Bhavaraju",
-    "Saksham Tiwari",
     "Manish Ghule",
     "Samarth",
     "Abhirami",
@@ -136,11 +132,17 @@ export const managers = [
     "Sneha Kumari",
   ]),
   ...department("Tech", [
+    "Ashwitha Gollapalli",
     "Naveen Kumar",
-    "Nitesh Kumar",
     "Abhishek Patil",
     "Pradeep R",
     "Bhupesh Sundar",
+  ]),
+  ...department("AI and Automation", [
+    "Nitesh Kumar",
+    "Saksham Tiwari",
+    "Buvanesh Pulugarajan",
+    "Arya Sutar",
   ]),
 ];
 
