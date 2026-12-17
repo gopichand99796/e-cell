@@ -133,7 +133,7 @@ export const managers = [
   ]),
   ...department("Tech", [
     "Ashwitha Gollapalli",
-    "Naveen Kumar",
+    "Navin Kumar",
     "Abhishek Patil",
     "Pradeep R",
     "Bhupesh Sundar",
