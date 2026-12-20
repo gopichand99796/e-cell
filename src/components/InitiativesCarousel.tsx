@@ -58,10 +58,25 @@ function Description({ item }: { item: Initiative }) {
 
 export default function InitiativesCarousel() {
   const section = useRef<HTMLElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
+
+  function showCard(index: number) {
+    const track = list.current!;
+    track.scrollTo({
+      left: index * (track.clientWidth + parseFloat(getComputedStyle(track).columnGap)),
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
+  }
 
   useEffect(() => {
     const root = section.current!;
+    const track = list.current!;
+    function syncCard() {
+      if (track.scrollWidth <= track.clientWidth) return;
+      const progress = clamp(track.scrollLeft / (track.scrollWidth - track.clientWidth));
+      setActive(Math.round(progress * (count - 1)));
+    }
     const stage = root.querySelector<HTMLElement>(".corridor-stage")!;
     const column = root.querySelector<HTMLElement>(".corridor-column")!;
     const notes = Array.from(root.querySelectorAll<HTMLDivElement>(".corridor-note"));
@@ -116,7 +131,11 @@ export default function InitiativesCarousel() {
           note.style.removeProperty("opacity");
         }
       }
-      if (!enabled) return;
+      if (!enabled) {
+        last = -1;
+        syncCard();
+        return;
+      }
       width = stage.clientWidth;
       height = stage.clientHeight;
       range = root.offsetHeight - height;
@@ -128,6 +147,7 @@ export default function InitiativesCarousel() {
       if (inView) schedule();
     }, { rootMargin: "160px" });
     observer.observe(root);
+    track.addEventListener("scroll", syncCard, { passive: true });
     measure();
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", measure);
@@ -137,6 +157,7 @@ export default function InitiativesCarousel() {
     return () => {
       live = false;
       observer.disconnect();
+      track.removeEventListener("scroll", syncCard);
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", measure);
@@ -151,14 +172,20 @@ export default function InitiativesCarousel() {
       <div className="corridor-stage">
         <div className="campus-bg campus-library" aria-hidden />
         <div className="corridor-column">
-          <header>
-            <h2 id="events-title">Initiatives</h2>
-            <div className="corridor-progress" aria-live="polite">
-              {pad(active + 1)} <span>/ {pad(count)}</span>
-              <span className="sr-only">{initiatives[active].name}</span>
-            </div>
-          </header>
-          <div className="corridor-list">
+          <h2 id="events-title">Initiatives</h2>
+          <div className="corridor-progress" aria-live="polite">
+            {pad(active + 1)} <span>/ {pad(count)}</span>
+            <span className="sr-only">{initiatives[active].name}</span>
+          </div>
+          <div className="corridor-pages" role="group" aria-label="Choose an initiative">
+            <span>Swipe ↔</span>
+            {initiatives.map((item, i) => (
+              <button key={item.name} type="button" aria-label={item.name}
+                aria-current={active === i ? "true" : undefined}
+                onClick={() => showCard(i)} />
+            ))}
+          </div>
+          <div className="corridor-list" ref={list}>
             {initiatives.map((item, i) => (
               <article key={item.name} data-active={active === i}>
                 {rows.map(({ level }) => (
@@ -172,6 +199,22 @@ export default function InitiativesCarousel() {
               </article>
             ))}
           </div>
+        </div>
+        <div className="corridor-controls">
+          <a
+            className="corridor-skip"
+            href="#speakers"
+            onClick={event => {
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              // Skip the pinned sequence immediately, retaining native fragment navigation.
+              document.getElementById("speakers")?.scrollIntoView({ behavior: "instant" });
+            }}
+          >
+            Skip initiatives
+            <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <path d="m3 3 5 5 5-5M3 8l5 5 5-5" />
+            </svg>
+          </a>
         </div>
       </div>
     </section>

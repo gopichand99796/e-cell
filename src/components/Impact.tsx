@@ -1,31 +1,10 @@
-"use client";
-
-import { useEffect, useRef, useState } from "react";
 import CountUp from "@/components/ui/count-up";
 import { words } from "@/components/reveal";
 import { stats } from "@/content/ecell";
 
-// "Our impact": four historical figures, each tied to its edition or period. Counters roll once, on first view.
 export default function Impact() {
-  const ref = useRef<HTMLElement>(null);
-  const [start, setStart] = useState(false);
-
-  useEffect(() => {
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (!e.isIntersecting) return;
-        setStart(true);
-        io.disconnect(); // once per visit
-      },
-      { threshold: 0.35 },
-    );
-    io.observe(ref.current!);
-    return () => io.disconnect();
-  }, []);
-
   return (
     <section
-      ref={ref}
       id="impact"
       aria-labelledby="impact-title"
       className="relative isolate overflow-clip px-[clamp(1.25rem,5vw,5rem)] py-[clamp(5rem,11vw,9rem)]"
@@ -55,7 +34,7 @@ export default function Impact() {
               {s.detail}
             </dd>
             <dd className="impact-figure order-1">
-              <CountUp value={s.value} start={start} delay={i * 180} />
+              <CountUp value={s.value} delay={i * 100} />
               {s.suffix && <span className="impact-suffix">{s.suffix}</span>}
             </dd>
           </div>
