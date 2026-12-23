@@ -157,3 +157,30 @@ export const coreMembers: TeamMember[] = [
   role,
   photo: `/images/core/${name.toLowerCase().replaceAll(" ", "-")}.webp`,
 }));
+
+// Coordinators from the supplied E-Cell introduction posters (duplicate omitted).
+export const coordinators: TeamMember[] = [
+  { name: "Rajbir Singh", role: "Tech Coordinator", photo: "/images/coordinators/rajbir-singh.webp" },
+  { name: "Tharunesh", role: "Design Coordinator", photo: "/images/coordinators/tharunesh.webp" },
+  { name: "Piyush", role: "Operations Coordinator", photo: "/images/coordinators/piyush.webp" },
+  { name: "Aditya Jadhav", role: "AI and Automation Coordinator", photo: "/images/coordinators/aditya-jadhav.webp" },
+  { name: "Gopichand", role: "Tech Coordinator", photo: "/images/coordinators/gopichand.webp" },
+  { name: "Pranav Kumar Dewangan", role: "Tech Coordinator", photo: "/images/coordinators/pranav-kumar-dewangan.webp" },
+  { name: "Prathinga", role: "Operations and Strategy Coordinator", photo: "/images/coordinators/prathinga.webp" },
+  { name: "Lenka Shervani", role: "Coordinator", photo: "/images/coordinators/lenka-shervani.webp" },
+  { name: "Nethra", role: "Tech Coordinator", photo: "/images/coordinators/nethra.webp" },
+  { name: "Joliene", role: "AI and Automation Coordinator", photo: "/images/coordinators/joliene.webp" },
+  { name: "Harini T", role: "Tech Coordinator", photo: "/images/coordinators/harini-t.webp" },
+  { name: "S. Dharsan", role: "Operations Coordinator", photo: "/images/coordinators/s-dharsan.webp" },
+  { name: "Shreethillai Ganesh S", role: "Tech Coordinator", photo: "/images/coordinators/shreethillai-ganesh-s.webp" },
+  { name: "Mithun Sai", role: "Tech Coordinator", photo: "/images/coordinators/mithun-sai.webp" },
+  { name: "Aarabh", role: "Design Coordinator", photo: "/images/coordinators/aarabh.webp" },
+  { name: "Niharika", role: "Operations Coordinator", photo: "/images/coordinators/niharika.webp" },
+  { name: "Kausthubh Nikam", role: "AI and Automation Coordinator", photo: "/images/coordinators/kausthubh-nikam.webp" },
+  { name: "Kanak Anil Malpani", role: "Tech Coordinator", photo: "/images/coordinators/kanak-anil-malpani.webp" },
+  { name: "Aruna H", role: "Operations Coordinator", photo: "/images/coordinators/aruna-h.webp" },
+  { name: "Harjit V", role: "Operations Coordinator", photo: "/images/coordinators/harjit-v.webp" },
+  { name: "Jathin", role: "Operations Coordinator", photo: "/images/coordinators/jathin.webp" },
+  { name: "Anvay Bendre", role: "AI and Automation Coordinator", photo: "/images/coordinators/anvay-bendre.webp" },
+  { name: "Saishama", role: "Design Coordinator", photo: "/images/coordinators/saishama.webp" },
+];

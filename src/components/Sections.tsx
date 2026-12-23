@@ -1,7 +1,7 @@
 export { default as Initiatives } from "./InitiativesCarousel";
 import MembersCarousel from "@/components/MembersCarousel";
 import { words } from "@/components/reveal";
-import { contact, managers, coreMembers } from "@/content/ecell";
+import { contact, managers, coreMembers, coordinators } from "@/content/ecell";
 
 const gutter = "px-[clamp(1.25rem,5vw,5rem)]";
 const eyebrow = "flex items-center gap-4 text-[0.72rem] font-medium uppercase tracking-[0.24em] text-champagne/90";
@@ -29,6 +29,8 @@ export function Members() {
           <MembersCarousel members={coreMembers} label="Core Members" />
         </>
       )}
+      <h3 id="coordinators" className="mt-16 text-center font-display text-3xl font-semibold text-champagne">Coordinators</h3>
+      <MembersCarousel members={coordinators} label="Coordinators" />
     </section>
   );
 }
