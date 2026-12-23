@@ -21,14 +21,14 @@ export function Members() {
       <h2 id="members-title" className="mt-6 font-display text-[clamp(2.6rem,5.6vw,5rem)] font-semibold leading-[0.98] tracking-[-0.035em]">
         {words("Meet the team")}
       </h2>
-      <h3 className="mt-10 text-center font-display text-3xl font-semibold text-champagne">Managers</h3>
-      <MembersCarousel members={managers} label="Managers" />
       {coreMembers.length > 0 && (
         <>
-          <h3 id="core-members" className="mt-16 text-center font-display text-3xl font-semibold text-champagne">Core Members</h3>
+          <h3 id="core-members" className="mt-10 text-center font-display text-3xl font-semibold text-champagne">Core Members</h3>
           <MembersCarousel members={coreMembers} label="Core Members" />
         </>
       )}
+      <h3 className="mt-16 text-center font-display text-3xl font-semibold text-champagne">Managers</h3>
+      <MembersCarousel members={managers} label="Managers" />
       <h3 id="coordinators" className="mt-16 text-center font-display text-3xl font-semibold text-champagne">Coordinators</h3>
       <MembersCarousel members={coordinators} label="Coordinators" />
     </section>
