@@ -1,55 +1,38 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { rosette } from "./noteCarousel";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from "react";
 import { initiatives, type Initiative } from "@/content/ecell";
 import "./corridor.css";
 
-const count = initiatives.length;
-const pad = (n: number) => String(n).padStart(2, "0");
-const camera = {
-  screensPerStop: .87, perspective: .54, spacing: .79,
-  offset: .175, height: .44, angle: 48, near: .86,
+const step = (Math.PI * 2) / initiatives.length;
+const motionQuery = "(prefers-reduced-motion: reduce)";
+const subscribeMotion = (notify: () => void) => {
+  const query = window.matchMedia(motionQuery);
+  query.addEventListener("change", notify);
+  return () => query.removeEventListener("change", notify);
 };
-// Offset the upper and lower rows so the six lanes pass at different times.
-const rows = [
-  { level: 0, phase: 0 },
-  { level: -1, phase: 2.67 },
-  { level: 1, phase: -2.67 },
-];
-const clamp = (n: number) => Math.max(0, Math.min(1, n));
+const getReducedMotion = () => window.matchMedia(motionQuery).matches;
+const getServerMotion = () => false;
 
-function Banknote({ item, number }: { item: Initiative; number: string }) {
-  return (
-    <span className="note" aria-hidden>
-      <span className="note-photo">
-        <Image src={item.image} alt="" fill sizes="(max-width: 760px) 86vw, 36vw" draggable={false} />
-      </span>
-      <span className="note-panel">
-        <span className="flex items-start justify-between">
-          <span className="note-issuer">E-Cell · NIT Trichy</span>
-          <span className="note-denom">{number}</span>
-        </span>
-        <span className="note-name">{item.name}</span>
-        <span className="flex items-end justify-between">
-          <span>
-            <span className="note-promise">Backed by ideas</span>
-            <span className="note-serial">EC {number} · NITT · 2005</span>
-          </span>
-          <span className="note-seal">₹</span>
-        </span>
-      </span>
-      <span className="note-microprint">{"ENTREPRENEURSHIP CELL · NIT TIRUCHIRAPPALLI · ".repeat(6)}</span>
-    </span>
-  );
+function position(index: number, rotation: number): CSSProperties {
+  const angle = index * step + rotation;
+  const x = Math.sin(angle);
+  const depth = Math.cos(angle);
+  const near = (depth + 1) / 2;
+  return {
+    left: `${50 + x * 36}%`,
+    top: `${50 + depth * 26 + x * 9}%`,
+    transform: `translate(-50%, -50%) scale(${.74 + near * .32})`,
+    zIndex: Math.round(10 + near * 100),
+    "--orbit-near": near,
+  } as CSSProperties;
 }
 
 function Description({ item }: { item: Initiative }) {
   return (
     <>
-      <h3 className="font-display">{item.name}</h3>
-      {item.body.slice(0,2).map(text => <p key={text}>{text}</p>)}
+      {item.body.slice(0, 2).map(text => <p key={text}>{text}</p>)}
       {item.points && <ul>{item.points.map(point => <li key={point}>{point}</li>)}</ul>}
       {item.body.slice(2).map(text => <p key={text}>{text}</p>)}
     </>
@@ -57,165 +40,192 @@ function Description({ item }: { item: Initiative }) {
 }
 
 export default function InitiativesCarousel() {
-  const section = useRef<HTMLElement>(null);
-  const list = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState(0);
+  const track = useRef<HTMLDivElement>(null);
+  const shell = useRef<HTMLDivElement>(null);
+  const scrollAngle = useRef(0);
+  const manualOffset = useRef(0);
+  const returnScroll = useRef<number | null>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const labels = useRef<(HTMLButtonElement | null)[]>([]);
+  const returnFocus = useRef<number | null>(null);
+  const drag = useRef<{ id: number; x: number; rotation: number; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
+  const [rotation, setRotation] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const [selected, setSelected] = useState<number | null>(null);
+  const reducedMotion = useSyncExternalStore(subscribeMotion, getReducedMotion, getServerMotion);
+  const item = selected === null ? null : initiatives[selected];
 
-  function showCard(index: number) {
-    const track = list.current!;
-    track.scrollTo({
-      left: index * (track.clientWidth + parseFloat(getComputedStyle(track).columnGap)),
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-    });
-  }
-
+  // Map native page scroll to one complete revolution. The sticky shell keeps
+  // the ring visible while the track moves past it, in either direction.
   useEffect(() => {
-    const root = section.current!;
-    const track = list.current!;
-    function syncCard() {
-      if (track.scrollWidth <= track.clientWidth) return;
-      const progress = clamp(track.scrollLeft / (track.scrollWidth - track.clientWidth));
-      setActive(Math.round(progress * (count - 1)));
-    }
-    const stage = root.querySelector<HTMLElement>(".corridor-stage")!;
-    const column = root.querySelector<HTMLElement>(".corridor-column")!;
-    const notes = Array.from(root.querySelectorAll<HTMLDivElement>(".corridor-note"));
-    const motion = matchMedia("(prefers-reduced-motion: no-preference) and (min-width: 761px) and (min-height: 620px)");
-    let frame = 0, last = -1, range = 0, width = 0, height = 0;
-    let enabled = false;
-    let inView = true;
-
-    function draw() {
+    if (reducedMotion || selected !== null) return;
+    const runway = track.current;
+    const pinned = shell.current;
+    if (!runway || !pinned) return;
+    let frame = 0;
+    function update() {
       frame = 0;
-      if (!enabled) return;
-      const top = root.getBoundingClientRect().top;
-      const travel = clamp(-top / range) * (count - 1);
-      const index = Math.round(travel);
-      if (index !== last) {
-        last = index;
-        setActive(index);
-      }
-      // Recycle only outside the visible depth range. Perspective accelerates
-      // the near notes, and the final outward bend carries them off screen.
-      notes.forEach((note, i) => {
-        const { level, phase } = rows[i % rows.length];
-        const origin = Math.floor(i / rows.length) + phase;
-        const cycle = Math.ceil((travel - origin - camera.near) / count);
-        const step = origin + cycle * count;
-        const distance = step - travel;
-        const side = Math.abs(Math.round(step) % 2) ? 1 : -1;
-        const approach = clamp(-distance / camera.near);
-        const depth = -distance * camera.spacing * width * camera.perspective;
-        const x = side * width * (camera.offset + .19 * approach ** 2);
-        const y = level * height * camera.height;
-        const fade = clamp((distance + camera.near) / .52) * clamp((count - camera.near - distance) / 1.5);
-        const wall = note.parentElement!;
-        const direction = side < 0 ? "left" : "right";
-        if (wall.dataset.side !== direction) wall.dataset.side = direction;
-        wall.style.zIndex = String(45 - Math.round(step * 3));
-        note.style.transform = `translate(-50%,-50%) translate3d(${x}px,${y}px,${depth}px) rotateY(${-side * camera.angle}deg) rotateX(${level * 4}deg)`;
-        note.style.opacity = String(fade * fade * (3 - 2 * fade) * (1 - .126 * Math.max(distance, 0)));
-      });
+      const rect = runway!.getBoundingClientRect();
+      const travel = runway!.offsetHeight - pinned!.offsetHeight;
+      const top = parseFloat(getComputedStyle(pinned!).top) || 0;
+      // On short screens the ring stays in normal flow instead of pinning.
+      const progress = travel > 1
+        ? (top - rect.top) / travel
+        : (window.innerHeight - rect.top) / (window.innerHeight + rect.height);
+      scrollAngle.current = Math.max(0, Math.min(1, progress)) * Math.PI * 2;
+      setRotation(scrollAngle.current + manualOffset.current);
     }
     function schedule() {
-      if (enabled && inView && !frame) frame = requestAnimationFrame(draw);
+      if (!frame) frame = requestAnimationFrame(update);
     }
-    function measure() {
-      root.toggleAttribute("data-travel", motion.matches);
-      const inset = parseFloat(getComputedStyle(stage).paddingTop);
-      enabled = motion.matches && column.offsetHeight <= stage.clientHeight - inset - 24;
-      root.toggleAttribute("data-travel", enabled);
-      for (const note of notes) {
-        if (!enabled) {
-          note.style.removeProperty("transform");
-          note.style.removeProperty("opacity");
-        }
-      }
-      if (!enabled) {
-        last = -1;
-        syncCard();
-        return;
-      }
-      width = stage.clientWidth;
-      height = stage.clientHeight;
-      range = root.offsetHeight - height;
-      draw();
-    }
-    const observer = new IntersectionObserver(([entry]) => {
-      inView = entry.isIntersecting;
-      root.toggleAttribute("data-in-view", inView);
-      if (inView) schedule();
-    }, { rootMargin: "160px" });
-    observer.observe(root);
-    track.addEventListener("scroll", syncCard, { passive: true });
-    measure();
+    update();
     window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", measure);
-    motion.addEventListener("change", measure);
-    let live = true;
-    document.fonts.ready.then(() => { if (live) measure(); });
+    window.addEventListener("resize", schedule);
+    const observer = new ResizeObserver(schedule);
+    observer.observe(runway);
+    observer.observe(pinned);
     return () => {
-      live = false;
-      observer.disconnect();
-      track.removeEventListener("scroll", syncCard);
-      cancelAnimationFrame(frame);
       window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", measure);
-      motion.removeEventListener("change", measure);
+      window.removeEventListener("resize", schedule);
+      observer.disconnect();
+      cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [reducedMotion, selected]);
+
+  // Keep the detail view in the same section; returning restores the scroll
+  // position at which the initiative was selected, not the end of the track.
+  useLayoutEffect(() => {
+    const runway = track.current;
+    if (!runway) return;
+    const absoluteTop = runway.getBoundingClientRect().top + window.scrollY;
+    if (selected !== null) {
+      const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-height")) || 80;
+      window.scrollTo({ top: absoluteTop - header - 16, behavior: "instant" });
+      closeButton.current?.focus({ preventScroll: true });
+    } else if (returnFocus.current !== null) {
+      if (returnScroll.current !== null) {
+        window.scrollTo({ top: absoluteTop + returnScroll.current, behavior: "instant" });
+      }
+      labels.current[returnFocus.current]?.focus({ preventScroll: true });
+      returnFocus.current = null;
+      returnScroll.current = null;
+    }
+  }, [selected]);
+
+  function rotate(direction: number) {
+    manualOffset.current += step * direction;
+    setRotation(scrollAngle.current + manualOffset.current);
+  }
+
+  function open(index: number) {
+    returnFocus.current = index;
+    returnScroll.current = -(track.current?.getBoundingClientRect().top ?? 0);
+    setSelected(index);
+  }
+
+  function endDrag(event: PointerEvent<HTMLDivElement>) {
+    if (drag.current?.id !== event.pointerId) return;
+    drag.current = null;
+    setDragging(false);
+  }
 
   return (
-    <section id="events" ref={section} className="corridor" aria-labelledby="events-title"
-      style={{ "--rosette": rosette, "--lens": camera.perspective * 100 + "vw",
-        "--travel": (count - 1) * camera.screensPerStop * 100 + "svh" } as CSSProperties}>
-      <div className="corridor-stage">
-        <div className="campus-bg campus-library" aria-hidden />
-        <div className="corridor-column">
-          <h2 id="events-title">Initiatives</h2>
-          <div className="corridor-progress" aria-live="polite">
-            {pad(active + 1)} <span>/ {pad(count)}</span>
-            <span className="sr-only">{initiatives[active].name}</span>
-          </div>
-          <div className="corridor-pages" role="group" aria-label="Choose an initiative">
-            <span>Swipe ↔</span>
-            {initiatives.map((item, i) => (
-              <button key={item.name} type="button" aria-label={item.name}
-                aria-current={active === i ? "true" : undefined}
-                onClick={() => showCard(i)} />
-            ))}
-          </div>
-          <div className="corridor-list" ref={list}>
-            {initiatives.map((item, i) => (
-              <article key={item.name} data-active={active === i}>
-                {rows.map(({ level }) => (
-                  <div className="corridor-wall" key={level} aria-hidden>
-                    <div className="corridor-note">
-                      <Banknote item={item} number={pad(i + 1)} />
-                    </div>
-                  </div>
-                ))}
-                <div className="corridor-text"><Description item={item} /></div>
-              </article>
-            ))}
-          </div>
-        </div>
-        <div className="corridor-controls">
-          <a
-            className="corridor-skip"
-            href="#speakers"
-            onClick={event => {
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-              // Skip the pinned sequence immediately, retaining native fragment navigation.
-              document.getElementById("speakers")?.scrollIntoView({ behavior: "instant" });
+    <section id="events" className="initiative-ring" data-expanded={item !== null} aria-labelledby="events-title"
+      onKeyDown={event => {
+        if (event.key === "Escape" && selected !== null) setSelected(null);
+      }}>
+      <div className="campus-bg campus-library" aria-hidden />
+      <div ref={track} className="initiative-scroll-track">
+      <div ref={shell} className="initiative-shell">
+        <h2 id="events-title">Initiatives</h2>
+        <div hidden={item !== null} className="initiative-browser">
+          <div className="initiative-orbit" data-dragging={dragging}
+            role="group" aria-label="Rotating initiative ring"
+            onPointerLeave={event => {
+              if (drag.current && !drag.current.moved) endDrag(event);
             }}
-          >
-            Skip initiatives
-            <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-              <path d="m3 3 5 5 5-5M3 8l5 5 5-5" />
-            </svg>
-          </a>
+            onPointerDown={event => {
+              if (!event.isPrimary || event.button !== 0) return;
+              suppressClick.current = false;
+              drag.current = { id: event.pointerId, x: event.clientX, rotation, moved: false };
+              // Capture only after movement so taps still activate individual buttons.
+            }}
+            onPointerMove={event => {
+              const gesture = drag.current;
+              if (!gesture || gesture.id !== event.pointerId) return;
+              if (event.pointerType === "mouse" && event.buttons === 0) {
+                endDrag(event);
+                return;
+              }
+              const delta = event.clientX - gesture.x;
+              if (!gesture.moved && Math.abs(delta) < 8) return;
+              if (!gesture.moved) {
+                gesture.moved = true;
+                suppressClick.current = true;
+                event.currentTarget.setPointerCapture(event.pointerId);
+                setDragging(true);
+              }
+              const angle = gesture.rotation + delta * Math.PI * 2 / Math.max(260, event.currentTarget.clientWidth);
+              manualOffset.current = angle - scrollAngle.current;
+              setRotation(angle);
+            }}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            onLostPointerCapture={endDrag}
+            onClickCapture={event => {
+              if (suppressClick.current && event.detail !== 0) {
+                event.preventDefault();
+                event.stopPropagation();
+                suppressClick.current = false;
+              }
+            }}
+            onKeyDown={event => {
+              if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+                event.preventDefault();
+                rotate(event.key === "ArrowLeft" ? -1 : 1);
+              }
+            }}>
+            <div className="initiative-orbit-track" aria-hidden />
+            <div className="initiative-orbit-center" aria-hidden />
+            {initiatives.map((entry, index) => (
+              <button type="button" key={entry.name}
+                ref={element => { labels.current[index] = element; }}
+                className="initiative-orbit-label"
+                style={position(index, rotation)}
+                aria-expanded={false}
+                onClick={() => open(index)}>
+                {entry.name}
+              </button>
+            ))}
+          </div>
+          <div className="initiative-orbit-controls">
+            <button type="button" aria-label="Rotate ring left" onClick={() => rotate(-1)}>←</button>
+            <button type="button" aria-label="Rotate ring right" onClick={() => rotate(1)}>→</button>
+          </div>
+          <p className="initiative-orbit-hint">{reducedMotion ? "Drag to rotate" : "Scroll up or down to rotate"} · Select an initiative to explore</p>
         </div>
+        {item && (
+          <article className="initiative-detail" aria-labelledby="initiative-detail-title" key={item.name}>
+            <button ref={closeButton} type="button" className="initiative-back" onClick={() => setSelected(null)}>
+              <span aria-hidden>←</span> Back to initiatives
+            </button>
+            <div className="initiative-detail-grid">
+              <div className="initiative-detail-photo">
+                <Image src={item.image} alt={`${item.name} initiative`} fill
+                  sizes="(max-width: 760px) 90vw, 45vw" />
+              </div>
+              <div className="initiative-detail-copy">
+                <h3 id="initiative-detail-title">{item.name}</h3>
+                <Description item={item} />
+              </div>
+            </div>
+          </article>
+        )}
+        <div className="initiative-section-footer">
+          <a className="initiative-skip" href="#speakers">Skip initiatives <span aria-hidden>↓</span></a>
+        </div>
+      </div>
       </div>
     </section>
   );
