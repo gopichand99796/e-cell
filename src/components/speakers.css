@@ -39,7 +39,7 @@
   aspect-ratio: 1;
   perspective: calc(var(--side) * 4.6);
   cursor: grab;
-  touch-action: none;
+  touch-action: pan-y pinch-zoom;
   user-select: none;
   transition: translate .5s ease, scale .5s ease;
 }
@@ -214,6 +214,12 @@
   .speaker-profile p:last-child { font-size: .8125rem; line-height: 1.35; }
   .speaker-tools span { width: 100%; }
   .speaker-tools select { width: min(calc(100% - 44px - .9rem), 16rem); }
+}
+.speaker-tilt { display: none; }
+@media (any-pointer: coarse) {
+  .speaker-tilt { display: block; }
+  .speaker-tools { gap: .5rem; }
+  .speaker-tools select { width: min(calc(100% - 156px), 16rem); }
 }
 @media(prefers-reduced-motion: reduce) {
   .speaker-section * { animation: none; transition: none; }

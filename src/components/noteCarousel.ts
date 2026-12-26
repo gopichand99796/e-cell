@@ -1,3 +1,5 @@
+import { swipeStep } from "./swipe";
+
 // Banknote carousel motion: one continuous position driven by a spring in requestAnimationFrame,
 // written straight to the DOM so dragging and settling never wait on React renders.
 
@@ -52,21 +54,22 @@ export function createNoteCarousel(
   let last = 0;
   let lastInput = 0;
   let hovering = false;
-  let drag: { x: number; y: number; start: number; moved: boolean; lastX: number; lastT: number; v: number } | null =
+  let drag: { x: number; y: number; start: number; moved: boolean; id: number; time: number; spacing: number; origin: number } | null =
     null;
 
-  const spacing = () => (slots[0]?.offsetWidth || 600) * 0.4; // px of drag per card
   const mod = (i: number) => ((i % N) + N) % N;
 
   const render = () => {
     const p = pos + lean;
     slots.forEach((s, i) => {
       const o = wrap(i - p, N);
+      if (Math.abs(o) > 2.6 && s.style.opacity === "0") return;
       const st = slotStyle(o, spread);
       s.style.transform = st.transform;
       s.style.opacity = String(st.opacity);
       s.style.zIndex = String(st.zIndex);
-      s.dataset.offset = String(Math.round(o));
+      const offset = String(Math.round(o));
+      if (s.dataset.offset !== offset) s.dataset.offset = offset;
       if (shades[i]) shades[i]!.style.opacity = String(st.shade);
     });
     const a = mod(Math.round(pos));
@@ -132,33 +135,33 @@ export function createNoteCarousel(
   };
 
   const onDown = (e: PointerEvent) => {
-    if ((e.target as Element).closest("button, a")) return;
+    if (drag || !e.isPrimary || e.button !== 0 || (e.target as Element).closest("button, a")) return;
     lastInput = Date.now();
-    drag = { x: e.clientX, y: e.clientY, start: pos, moved: false, lastX: e.clientX, lastT: e.timeStamp, v: 0 };
+    drag = {
+      id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp,
+      start: pos, origin: target, moved: false, spacing: slots[0].offsetWidth * 0.8,
+    };
+    stage.setPointerCapture(e.pointerId);
   };
   const onMove = (e: PointerEvent) => {
     if (drag) {
+      if (drag.id !== e.pointerId) return;
       const dx = e.clientX - drag.x;
       if (!drag.moved) {
-        if (Math.abs(e.clientY - drag.y) > 10 && Math.abs(e.clientY - drag.y) > Math.abs(dx)) {
-          drag = null; // a vertical gesture is a page scroll, not ours
+        const dy = e.clientY - drag.y;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 6) return;
+        if (Math.abs(dy) > Math.abs(dx)) {
+          drag = null;
           return;
         }
-        if (Math.abs(dx) < 4) return;
         drag.moved = true;
-        drag.x = e.clientX; // start following from here so the first frame doesn't jump
         drag.start = pos;
         vel = 0;
         leanTarget = 0;
-        stage.setPointerCapture(e.pointerId);
         stage.classList.add("is-dragging");
         tilt("0deg", "0deg");
       }
-      const dt = Math.max(e.timeStamp - drag.lastT, 1) / 1000;
-      drag.v = drag.v * 0.6 + (-(e.clientX - drag.lastX) / spacing() / dt) * 0.4;
-      drag.lastX = e.clientX;
-      drag.lastT = e.timeStamp;
-      pos = drag.start - (e.clientX - drag.x) / spacing();
+      pos = drag.start - Math.max(-1, Math.min(1, dx / drag.spacing));
       lastInput = Date.now();
       kick();
       return;
@@ -173,21 +176,20 @@ export function createNoteCarousel(
   };
   const onUp = (e: PointerEvent) => {
     const d = drag;
+    if (!d || d.id !== e.pointerId) return;
     drag = null;
-    if (!d) return;
     stage.classList.remove("is-dragging");
+    const cancelled = e.type !== "pointerup";
     if (d.moved) {
-      // a stale velocity (finger held still before release) shouldn't fling
-      const v = e.timeStamp - d.lastT > 80 ? 0 : Math.max(-12, Math.min(12, d.v));
-      target = Math.round(pos + v * 0.18);
-      // any deliberate drag (a sixth of a card) moves at least one note, so short swipes never feel ignored
-      if (target === Math.round(d.start) && Math.abs(pos - d.start) > 0.15) target += Math.sign(pos - d.start);
-      vel = v;
+      const step = cancelled ? 0 : swipeStep(e.clientX - d.x, e.timeStamp - d.time, d.spacing);
+      target = d.origin + step;
+      vel = 0;
       lastInput = Date.now();
       front = -2; // restore the front note's state on the next frame
       kick();
       return;
     }
+    if (cancelled) return;
     // side notes sit behind the stage plane for hit testing, so look through it
     const card = document
       .elementsFromPoint(e.clientX, e.clientY)
@@ -206,14 +208,16 @@ export function createNoteCarousel(
   };
   const onEnter = () => (hovering = true);
   const onKey = (e: KeyboardEvent) => {
-    if (e.key === "ArrowRight") step(1);
-    if (e.key === "ArrowLeft") step(-1);
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    step(e.key === "ArrowRight" ? 1 : -1);
   };
 
   stage.addEventListener("pointerdown", onDown);
   stage.addEventListener("pointermove", onMove);
   stage.addEventListener("pointerup", onUp);
   stage.addEventListener("pointercancel", onUp);
+  stage.addEventListener("lostpointercapture", onUp);
   stage.addEventListener("pointerenter", onEnter);
   stage.addEventListener("pointerleave", onLeave);
   stage.addEventListener("keydown", onKey);
@@ -239,6 +243,7 @@ export function createNoteCarousel(
       stage.removeEventListener("pointermove", onMove);
       stage.removeEventListener("pointerup", onUp);
       stage.removeEventListener("pointercancel", onUp);
+      stage.removeEventListener("lostpointercapture", onUp);
       stage.removeEventListener("pointerenter", onEnter);
       stage.removeEventListener("pointerleave", onLeave);
       stage.removeEventListener("keydown", onKey);

@@ -2,6 +2,7 @@
 
 import { useRef, useState, type PointerEvent } from "react";
 import { speakers } from "@/content/speakers";
+import { swipeStep } from "./swipe";
 import "./speakers.css";
 
 const faces = ["rotateY(0deg)", "rotateY(90deg)", "rotateY(180deg)", "rotateY(-90deg)", "rotateX(90deg)", "rotateX(-90deg)"];
@@ -14,7 +15,7 @@ export default function Speakers() {
   const cube = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const angles = useRef(initial);
-  const gesture = useRef({ id: -1, x: 0, y: 0, moved: false, ...initial });
+  const gesture = useRef({ id: -1, width: 0, time: 0, x: 0, y: 0, moved: false, ...initial });
 
   function rotate(pitch: number, yaw: number) {
     const node = cube.current;
@@ -26,7 +27,7 @@ export default function Speakers() {
 
   function begin(event: PointerEvent<HTMLDivElement>) {
     if (event.button !== 0 || !event.isPrimary) return;
-    gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false, ...angles.current };
+    gesture.current = { id: event.pointerId, width: event.currentTarget.clientWidth, time: event.timeStamp, x: event.clientX, y: event.clientY, moved: false, ...angles.current };
     // Keep taps on the original portrait even if the pointer leaves it while rotating.
     (event.target as Element).setPointerCapture(event.pointerId);
     event.currentTarget.dataset.dragging = "true";
@@ -38,15 +39,26 @@ export default function Speakers() {
     const dx = event.clientX - g.x;
     const dy = event.clientY - g.y;
     if (!g.moved && Math.hypot(dx, dy) < 5) return;
+    const touch = event.pointerType === "touch";
+    if (touch && !g.moved && Math.abs(dy) > Math.abs(dx)) return;
     g.moved = true;
-    const speed = 135 / event.currentTarget.clientWidth;
+    const speed = 135 / g.width;
+    if (touch) {
+      rotate(g.pitch, g.yaw + Math.max(-90, Math.min(90, dx * speed)));
+      return;
+    }
     rotate(g.pitch - dy * speed, g.yaw + dx * speed);
   }
 
   function end(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerId !== gesture.current.id) return;
-    gesture.current.id = -1;
+    const g = gesture.current;
+    g.id = -1;
     delete event.currentTarget.dataset.dragging;
+    if (g.moved && event.pointerType === "touch") {
+      const step = event.type === "pointerup" ? swipeStep(event.clientX - g.x, event.timeStamp - g.time, g.width) : 0;
+      rotate(g.pitch, g.yaw - step * 90);
+    }
   }
 
   return (
@@ -116,6 +128,10 @@ export default function Speakers() {
       </div>
       <div className="speaker-tools">
         <span>Drag to rotate · Tap a portrait</span>
+        <button type="button" className="speaker-tilt" aria-label="Tilt cube up"
+          onClick={() => rotate(angles.current.pitch + 45, angles.current.yaw)}>↑</button>
+        <button type="button" className="speaker-tilt" aria-label="Tilt cube down"
+          onClick={() => rotate(angles.current.pitch - 45, angles.current.yaw)}>↓</button>
         <button type="button" aria-label="Reset cube rotation" title="Reset rotation"
           onClick={() => rotate(initial.pitch, initial.yaw)}>↺</button>
         <select aria-label="Choose a speaker" value={selected ?? ""}

@@ -139,7 +139,7 @@ export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, e
   }
 
   const host = document.getElementById("hero")!;
-  const { state: flow, sample, sections } = createFlow(reducedMotion);
+  const { state: flow, measure, sample, advance, sections } = createFlow(reducedMotion);
   const tint = new THREE.Color();
   const target = new THREE.Vector3(), turn = new THREE.Quaternion();
   const tan = () => Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -241,7 +241,9 @@ export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, e
     const w = canvas.clientWidth, h = canvas.clientHeight;
     mobile = w <= 960;
     gutterRatio = Math.min(80 / w, 0.05);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, mobile ? 1.5 : 1.75));
+    if (mobile && !entrance?.active) return;
+    const ratio = Math.min(window.devicePixelRatio, mobile ? 1.25 : 1.5, Math.sqrt(2400000 / (w * h)));
+    renderer.setPixelRatio(ratio);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     curve = streamCurve(camera.aspect);
@@ -275,7 +277,7 @@ export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, e
           const halfWidth = halfHeight * camera.aspect;
           // Bounded world-space displacement projects to twice the travel at half the depth.
           const wave = Math.sin(flow.phase + i * 1.6);
-          const rise = (wave * 1.8 + 0.1 * Math.sin(time * 0.65 + i)) * tan();
+          const rise = (wave * 1.55 + 0.16 * Math.sin(time * 0.65 + i)) * tan();
           const size = lane.radius * 2 * Math.min(halfWidth, halfHeight);
           const y = (1 - 2 * lane.y) * halfHeight + rise;
           // Expose a rounded arc within the gutter, even on tall displays.
@@ -286,7 +288,7 @@ export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, e
           p.lerp(target, split);
           p.y += Math.sin(split * Math.PI) * (i < 2 ? 0.8 : -0.8);
           turn.setFromEuler(e.set(Math.PI / 2 + lane.tilt + 0.09 * Math.sin(time * 0.35 + i),
-            -side * (0.31 + 0.22 * wave), lane.tilt * 0.6));
+            -side * (0.31 + 0.22 * wave), lane.tilt * 0.6 + 0.18 * Math.sin(flow.phase + i)));
           q.slerp(turn, split);
           radius = THREE.MathUtils.lerp(radius, size, split);
         } else radius *= 1 - split;
@@ -363,13 +365,26 @@ export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, e
   }
 
   let raf = 0, last = performance.now(), time = 0, first = true, dirty = true;
+  let moving = false, layoutDirty = true, curtain = -1;
   const frame = (now: number) => {
     raf = 0;
     if (document.hidden) return;
+    // After the hero leaves, only slow-moving coins at the edges remain.
+    // Scroll and resize still sample immediately at the display refresh rate.
+    if (!dirty && !moving && flow.split === 1 && now - last < 1000 / 30 - 1) {
+      raf = requestAnimationFrame(frame);
+      return;
+    }
     if (dirty) {
       dirty = false;
+      if (layoutDirty) {
+        measure();
+        layoutDirty = false;
+      }
       sample(canvas.clientWidth, canvas.clientHeight);
-      canvas.style.opacity = String(flow.opacity);
+    }
+    if (curtain !== flow.curtain) {
+      curtain = flow.curtain;
       // The curtain covers hero copy and the centre of the scene in lockstep.
       const boundary = (1 - flow.curtain) * 100 + "%";
       const blend = Math.min(flow.curtain * 120, 19) + "%";
@@ -392,12 +407,16 @@ export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, e
     // rAF timestamps can predate `last` right after start(); a negative dt would push t below 0
     const dt = THREE.MathUtils.clamp((now - last) / 1000, 0, 0.05);
     last = now;
+    const opacity = flow.opacity;
+    moving = advance(dt, first);
+    if (first || opacity !== flow.opacity) canvas.style.opacity = String(flow.opacity);
     if (!reducedMotion) time += dt;
     if (!flow.opacity && !first) return;
     dust.rotation.y = time * 0.006;
     // gentle parallax: camera eases toward the pointer, always looking at the stream
-    camera.position.x += (pointer.x * 0.7 - camera.position.x) * 0.04;
-    camera.position.y += (-pointer.y * 0.45 - camera.position.y) * 0.04;
+    const follow = 1 - Math.exp(-dt * 2.45);
+    camera.position.x += (pointer.x * 0.7 - camera.position.x) * follow;
+    camera.position.y += (-pointer.y * 0.45 - camera.position.y) * follow;
     camera.lookAt(0, 0.4, 0);
     camera.updateMatrixWorld();
 
@@ -429,6 +448,7 @@ export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, e
     raf = requestAnimationFrame(frame);
   };
   const ro = new ResizeObserver(entries => {
+    layoutDirty = true;
     if (entries.some(entry => entry.target === canvas)) resize();
     start();
   });

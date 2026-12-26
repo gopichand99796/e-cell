@@ -164,7 +164,6 @@ h3 {
   left: 50%;
   width: var(--note-w);
   transform-style: preserve-3d;
-  will-change: transform; /* positioned every frame by noteCarousel.ts, so no CSS transition here */
 }
 
 .note-floor {
@@ -504,9 +503,16 @@ h3 {
       animation-name: hero-dim;
     }
 
+    /* Lift the next content group gently through the bottom of the viewport. */
+    :is(#impact dl, .universe h2, .speaker-kicker, #speaker-heading, #members h3, #contact > .grid) {
+      animation: section-arrive cubic-bezier(.22, .65, .35, 1) both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 18%;
+    }
+
     /* B. headings: words rise out of their masks one after another */
     .reveal-word {
-      animation: reveal-word linear both;
+      animation: reveal-word cubic-bezier(.25, .65, .35, 1) both;
       animation-timeline: view();
       animation-range: cover calc(var(--i, 0) * 2.5%) cover calc(22% + var(--i, 0) * 2.5%);
     }
@@ -522,11 +528,16 @@ h3 {
       perspective: 1600px;
     }
     .note-stage {
-      animation: note-enter linear both;
+      animation: note-enter cubic-bezier(.25, .6, .4, 1) both;
       animation-timeline: view();
       animation-range: entry 0% cover 42%;
     }
   }
+}
+
+@keyframes section-arrive {
+  from { opacity: .25; translate: 0 min(3vh, 24px); }
+  to { opacity: 1; translate: none; }
 }
 
 @keyframes hero-exit {
@@ -543,6 +554,38 @@ h3 {
     linear-gradient(black calc(var(--curtain, 100%) - var(--blend, 0px)), transparent var(--curtain, 100%)),
     linear-gradient(to right, black calc(var(--rail) * 0.7), transparent var(--rail),
       transparent calc(100% - var(--rail)), black calc(100% - var(--rail) * 0.7));
+}
+
+/* On small screens keep just the metallic rims, driven by native scroll progress. */
+@media (max-width: 960px) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll(root)) {
+    #home::before, #home::after {
+      content: "";
+      position: fixed;
+      pointer-events: none;
+      z-index: 20;
+      width: min(29vw, 155px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      border: 1px solid #ffe3a3;
+      background:
+        radial-gradient(closest-side, #54310f 79%, #eabb6e 81%, #6b4117 84%, transparent 86%),
+        conic-gradient(#613918, #f8d38d, #86501b, #ffde96, #613918);
+      box-shadow: inset 0 0 6px #663600, 0 0 16px #d98f331f;
+      animation: coin-drift ease-in-out both;
+      animation-timeline: scroll(root);
+    }
+    #home::before { left: 0; top: 36svh; --edge-x: -87%; --travel: 17svh; }
+    #home::after { right: 0; top: 58svh; --edge-x: 87%; --travel: -19svh; }
+  }
+}
+
+@keyframes coin-drift {
+  0%, 3% { opacity: 0; transform: translate(var(--edge-x), 0) rotate(-30deg); }
+  11%, 92% { opacity: .65; }
+  27%, 75% { transform: translate(var(--edge-x), var(--travel)) rotate(38deg); }
+  51%, 100% { transform: translate(var(--edge-x), calc(-1 * var(--travel))) rotate(-30deg); }
+  100% { opacity: .28; }
 }
 
 @keyframes hero-dim {
@@ -565,13 +608,8 @@ h3 {
 
 @keyframes note-enter {
   from {
-    transform: translateY(12vh) rotateX(18deg) scale(0.86);
+    transform: translateY(6vh) rotateX(9deg) scale(0.94);
   }
-}
-
-/* gold flakes only ever add light, so they read as dust in the air rather than paint on the page */
-.gold-dust {
-  mix-blend-mode: screen;
 }
 
 /* ---------- Members: portrait member notes ---------- */

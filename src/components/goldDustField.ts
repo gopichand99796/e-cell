@@ -12,7 +12,8 @@ const LAYERS = [
   { share: 0.08, size: [2.8, 5], alpha: [0.6, 0.95], drift: 14, parallax: 0.45, pull: 1.2, blur: false },
 ];
 // text, controls and images the dust should stay faint over, so it never hurts readability
-const AVOID = "h1, h2, h3, p, a, button, img, address, li, .note-stage";
+// Group complex widgets so each portrait and button doesn't need a layout read.
+const AVOID = "header, #hero h1, #hero p, #hero a, .about-region, #impact > :not(.campus-bg), #events, #speakers, #members > :not(.campus-bg), footer";
 
 function sprite(color: string, soft: boolean) {
   const c = document.createElement("canvas");
@@ -65,7 +66,7 @@ export function createGoldDust(canvas: HTMLCanvasElement, { reducedMotion }: Opt
   const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
   const build = () => {
-    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    dpr = Math.min(window.devicePixelRatio || 1, 1.25);
     w = window.innerWidth;
     h = window.innerHeight;
     canvas.width = Math.round(w * dpr);
@@ -73,7 +74,7 @@ export function createGoldDust(canvas: HTMLCanvasElement, { reducedMotion }: Opt
     const nav = navigator as Navigator & { deviceMemory?: number };
     const weak = (nav.hardwareConcurrency || 8) <= 4 || (nav.deviceMemory || 8) <= 4;
     // dense on large screens, lighter on phones and low-powered devices
-    n = Math.round(Math.min(1100, (w * h) / (w < 768 ? 1600 : 1250)) * (weak ? 0.6 : 1));
+    n = Math.round(Math.min(650, (w * h) / (w < 768 ? 2600 : 1900)) * (weak ? 0.6 : 1));
     X = new Float32Array(n); Y = new Float32Array(n); VX = new Float32Array(n); VY = new Float32Array(n);
     DX = new Float32Array(n); DY = new Float32Array(n); S = new Float32Array(n); A = new Float32Array(n);
     PH = new Float32Array(n); SP = new Float32Array(n); ROT = new Float32Array(n); SPIN = new Float32Array(n);
@@ -106,12 +107,22 @@ export function createGoldDust(canvas: HTMLCanvasElement, { reducedMotion }: Opt
   };
 
   // regions to keep faint, refreshed on scroll/resize and a couple of times a second
-  let rects: number[] = [];
+  const rects: number[] = [];
   let rectsDirty = true;
   let rectsAt = 0;
+  const visible = new Set<Element>();
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) visible.add(entry.target);
+      else visible.delete(entry.target);
+    }
+    rectsDirty = true;
+    if (reducedMotion) onStillScroll();
+  }, { rootMargin: "100px" });
+  document.querySelectorAll(AVOID).forEach(el => observer.observe(el));
   const refreshRects = () => {
-    rects = [];
-    for (const el of document.querySelectorAll(AVOID)) {
+    rects.length = 0;
+    for (const el of visible) {
       const r = el.getBoundingClientRect();
       if (r.bottom < 0 || r.top > h || r.width === 0) continue;
       rects.push(r.left - 6, r.top - 6, r.right + 6, r.bottom + 6);
@@ -142,6 +153,8 @@ export function createGoldDust(canvas: HTMLCanvasElement, { reducedMotion }: Opt
     rectsDirty = true;
   };
   const onResize = () => {
+    // Mobile browser chrome changes height during a scroll. Keep the field stable.
+    if (w === window.innerWidth && Math.abs(h - window.innerHeight) < 150) return;
     build();
     rectsDirty = true;
     if (reducedMotion) onStillScroll();
@@ -213,6 +226,12 @@ export function createGoldDust(canvas: HTMLCanvasElement, { reducedMotion }: Opt
   let raf = 0;
   let last = performance.now();
   const frame = (now: number) => {
+    // Slow drift needs fewer updates than input. The entrance covers the field.
+    if (document.documentElement.dataset.rise === "playing" ||
+        (!scrollDelta && now - last < 1000 / 30 - 1)) {
+      raf = requestAnimationFrame(frame);
+      return;
+    }
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     // smooth the cursor so the field follows with weight, and fade its pull when the mouse rests
@@ -254,6 +273,7 @@ export function createGoldDust(canvas: HTMLCanvasElement, { reducedMotion }: Opt
 
   return {
     dispose() {
+      observer.disconnect();
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("pointermove", onPointer);

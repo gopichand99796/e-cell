@@ -294,23 +294,31 @@
 }
 .initiative-pages {
   display: flex;
-  gap: 6px;
   align-items: center;
   justify-content: center;
-  margin: 1.1rem auto 1.45rem;
+  margin: .25rem auto .5rem;
 }
-.initiative-pages i {
-  background: #765d37;
+.initiative-pages button {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 44px;
+}
+.initiative-pages button::before {
+  content: "";
+  background: #967849;
   border-radius: 3px;
-  width: 5px;
-  height: 5px;
-  transition:
-    width 0.24s,
-    background 0.24s;
+  width: 6px;
+  height: 6px;
+  transition: width .24s, background .24s;
 }
-.initiative-pages i[data-current="true"] {
+.initiative-pages button[aria-current="true"]::before {
   width: 22px;
   background: #f5cd84;
+}
+.initiative-swipes[data-dragging] {
+  scroll-snap-type: none;
+  cursor: grabbing;
 }
 .initiative-swipes {
   position: relative;
@@ -321,6 +329,9 @@
   overflow-x: auto;
   overflow-y: hidden;
   scroll-snap-type: x mandatory;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  cursor: grab;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
   padding-inline: 6%;

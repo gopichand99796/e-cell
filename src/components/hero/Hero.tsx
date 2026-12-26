@@ -32,7 +32,7 @@ export default function Hero() {
     });
     // the tower drifts against the pointer, a few px, so it reads as a far-off layer behind the coins
     const onPointer = (e: PointerEvent) => {
-      if (window.scrollY > window.innerHeight) return;
+      if (e.pointerType !== "mouse" || window.scrollY > window.innerHeight) return;
       titleRef.current?.style.setProperty("--light", (e.clientX / window.innerWidth * 90 + 5) + "%");
       const t = towerRef.current;
       if (!t) return;

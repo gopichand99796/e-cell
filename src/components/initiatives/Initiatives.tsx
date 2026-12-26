@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { initiatives, type Initiative } from "@/content/ecell";
 import type { Playback } from "./config";
+import { swipeStep } from "../swipe";
 import "./initiatives.css";
 
 const cardQuery = "(max-width: 760px), (max-width: 960px) and (pointer: coarse) and (orientation: landscape)";
@@ -36,32 +37,60 @@ function Description({ item }: { item: Initiative }) {
 function SwipeCards() {
   const rail = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState(0);
+  const stride = useRef(0);
+  const drag = useRef<{ id: number; x: number; y: number; time: number; start: number; index: number; moved: boolean } | null>(null);
+
+  function goTo(index: number) {
+    const track = rail.current!;
+    track.scrollTo({
+      left: Math.max(0, Math.min(initiatives.length - 1, index)) * stride.current,
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
+  }
+
   useEffect(() => {
     const track = rail.current!;
     const cards = Array.from(track.children) as HTMLElement[];
-    // Match the rail to the visible article so shorter stories leave no empty page.
+    let index = 0;
+    function measure() {
+      stride.current = cards[1].offsetLeft - cards[0].offsetLeft;
+      track.style.height = cards[index].offsetHeight + "px";
+    }
     function sync() {
-      const step = cards[1].offsetLeft - cards[0].offsetLeft;
-      if (!step) return;
-      const index = Math.max(0, Math.min(cards.length - 1, Math.round(track.scrollLeft / step)));
-      track.style.height = Math.ceil(cards[index].getBoundingClientRect().height) + "px";
+      if (!stride.current || drag.current?.moved) return;
+      const next = Math.max(0, Math.min(cards.length - 1, Math.round(track.scrollLeft / stride.current)));
+      if (index === next) return;
+      index = next;
+      track.style.height = cards[index].offsetHeight + "px";
       setCurrent(index);
     }
-    const observer = new ResizeObserver(sync);
+    const observer = new ResizeObserver(measure);
     cards.forEach((card) => observer.observe(card));
     track.addEventListener("scroll", sync, { passive: true });
+    measure();
     sync();
     return () => {
       observer.disconnect();
       track.removeEventListener("scroll", sync);
     };
   }, []);
+
+  function release(e: React.PointerEvent<HTMLDivElement>) {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    drag.current = null;
+    if (!d.moved) return;
+    delete e.currentTarget.dataset.dragging;
+    const step = e.type === "pointerup" ? swipeStep(e.clientX - d.x, e.timeStamp - d.time, stride.current) : 0;
+    goTo(d.index + step);
+  }
   return (
     <section className="universe mobile-initiatives" aria-labelledby="events-title">
       <h2 id="events-title">Initiatives</h2>
-      <div className="initiative-pages" aria-hidden>
+      <div className="initiative-pages" role="group" aria-label="Choose an initiative">
         {initiatives.map((item, i) => (
-          <i key={item.name} data-current={i === current} />
+          <button type="button" key={item.name} aria-label={item.name} aria-current={i === current}
+            onClick={() => goTo(i)} />
         ))}
       </div>
       <div
@@ -70,13 +99,35 @@ function SwipeCards() {
         tabIndex={0}
         role="region"
         aria-label="Swipe through initiatives"
+        onPointerDown={(e) => {
+          if (!e.isPrimary || e.button !== 0) return;
+          drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp,
+            start: e.currentTarget.scrollLeft, index: current, moved: false };
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current;
+          if (!d || d.id !== e.pointerId) return;
+          const dx = e.clientX - d.x;
+          if (!d.moved) {
+            const dy = e.clientY - d.y;
+            if (Math.max(Math.abs(dx), Math.abs(dy)) < 6) return;
+            if (Math.abs(dy) > Math.abs(dx)) {
+              drag.current = null;
+              return;
+            }
+            d.moved = true;
+            e.currentTarget.dataset.dragging = "true";
+          }
+          e.currentTarget.scrollLeft = d.start - dx;
+        }}
+        onPointerUp={release}
+        onPointerCancel={release}
+        onLostPointerCapture={release}
         onKeyDown={(e) => {
           if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
           e.preventDefault();
-          const track = e.currentTarget;
-          const step =
-            (track.children[1] as HTMLElement).offsetLeft - (track.children[0] as HTMLElement).offsetLeft;
-          track.scrollTo({ left: step * (current + (e.key === "ArrowRight" ? 1 : -1)) });
+          goTo(current + (e.key === "ArrowRight" ? 1 : -1));
         }}
       >
         {initiatives.map((item, i) => (
