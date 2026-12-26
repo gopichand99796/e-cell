@@ -114,53 +114,54 @@ html[data-rise="loading"] .capital-flow { visibility: hidden; }
 @keyframes disclose { to { opacity: 1; } }
 [data-rise="opening"] :is(.rise-brand,.rise-sky,.rise-light) { visibility: hidden; }
 
-/* Soft, irregular edges keep the moving banks from reading as straight wipes. */
+/* One continuous transform across the handoff. The opaque centre hides the
+   scene swap at 3.65s. Only the two feathered edges move independently. */
 .rise-clouds { z-index: 105; }
+.rise-clouds::before, .rise-clouds i {
+  position: absolute;
+  background: url(/images/rise-clouds.webp) center / cover;
+  opacity: 0;
+}
 .rise-clouds::before {
   content: "";
-  position: absolute;
-  inset: -8%;
-  background: url(/images/rise-clouds.webp) center / cover;
-  opacity: 0;
-  filter: saturate(.56) brightness(.76);
-}
-[data-rise="playing"] .rise-clouds::before { animation: mist .7s 2.91s both; }
-[data-rise="opening"] .rise-clouds::before { animation: clear-mist .86s both; }
-@keyframes mist { to { opacity: 1; transform: scale(1.06); } }
-@keyframes clear-mist {
-  from { opacity: 1; transform: scale(1.06); }
-  to { opacity: 0; transform: scale(1.19); }
+  inset: 0;
 }
 .rise-clouds i {
-  position: absolute;
-  inset: -27%;
-  background: url(/images/rise-clouds.webp) center / cover;
-  filter: saturate(.58) brightness(.88);
-  opacity: 0;
-  mask-image: url(/images/cloud-bank.svg);
+  inset: 0 auto 0 0;
+  width: 78%;
+  mask-image: radial-gradient(ellipse 74% 86% at 24% 50%, black 52%, transparent);
 }
-.rise-clouds i:nth-child(1) { --dx: -79%; --dy: 9%; --zoom: 1.12; --delay: 2.32s; }
-.rise-clouds i:nth-child(2) { --dx: 80%; --dy: -6%; --zoom: 1.22; --delay: 2.42s; background-position: 90% 50%; }
-.rise-clouds i:nth-child(3) { --dx: 12%; --dy: -77%; --zoom: 1.04; --delay: 2.51s; background-position: 10% 50%; }
-.rise-clouds i:nth-child(4) { --dx: -8%; --dy: 80%; --zoom: 1.27; --delay: 2.61s; background-position: 65% 50%; }
+.rise-clouds i:last-child {
+  left: auto;
+  right: 0;
+  background-position: 80% 50%;
+  mask-image: radial-gradient(ellipse 74% 86% at 76% 50%, black 52%, transparent);
+}
+:is([data-rise="playing"], [data-rise="opening"]) .rise-clouds::before {
+  animation: mist 2.1s 2.85s both;
+}
 :is([data-rise="playing"], [data-rise="opening"]) .rise-clouds i {
-  animation: shroud 1s var(--delay) cubic-bezier(.36,.06,.31,1) both;
+  --dx: -98%;
+  animation: shroud 2.78s 2.32s both;
 }
-[data-rise="opening"] .rise-clouds i { animation: part 1.48s ease-in-out both; }
-[data-rise="opening"] .rise-clouds i:nth-child(odd) { animation-duration: 1.23s; }
+:is([data-rise="playing"], [data-rise="opening"]) .rise-clouds i:last-child {
+  --dx: 98%;
+  animation-delay: 2.37s;
+}
+@keyframes mist {
+  from { opacity: 0; transform: scale(1); }
+  31%, 44% { opacity: 1; }
+  to { opacity: 0; transform: scale(1.12); }
+}
 @keyframes shroud {
-  from { transform: translate3d(var(--dx),var(--dy),0); opacity: 0; }
-  40%, to { opacity: 1; }
-  to { transform: scale(var(--zoom)); }
-}
-@keyframes part {
-  from { transform: scale(var(--zoom)); opacity: 1; }
-  52% { opacity: .94; }
-  to { transform: translate3d(var(--dx),var(--dy),0) scale(1.44); opacity: 0; }
+  from { opacity: 0; transform: translate3d(var(--dx), 0, 0); }
+  27% { opacity: 1; }
+  46% { transform: translate3d(0, 0, 0) scale(1.05); }
+  63% { opacity: .92; }
+  to { opacity: 0; transform: translate3d(var(--dx), 0, 0) scale(1.12); }
 }
 @media (max-width: 700px) {
-  .rise-note:nth-last-child(-n+2), .rise-clouds i:nth-child(n+3) { display: none; }
-  .rise-clouds i { filter: none; }
+  .rise-note:nth-last-child(-n+2) { display: none; }
   .rise-note { width: 33vw; font-size: 3vw; }
 }
 

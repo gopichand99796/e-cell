@@ -212,19 +212,11 @@ function OrbitalInitiatives() {
       setReturning(false);
       requestAnimationFrame(() => opener.current?.focus({ preventScroll: true }));
     }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          observer.disconnect();
-          void load();
-        }
-      },
-      { rootMargin: "400px" },
-    );
-    observer.observe(node);
+    // Warm a single desktop orbit frame alongside the hero. Mobile swaps
+    // out this server-rendered component during hydration and needs no WebGL here.
+    if (!matchMedia(cardQuery).matches) void load();
     return () => {
       disposed = true;
-      observer.disconnect();
       destroy?.();
     };
   }, []);

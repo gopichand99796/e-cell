@@ -1,18 +1,24 @@
 import * as T from "three";
 import { cameraSettings } from "./config";
 
-// HDR studio strips give the metal dark edges and bright specular bands.
+// A small strip of studio lights on each cube face gives brass its
+// reflections without filtering a floating-point panorama on first scroll.
 export function studio() {
-  const data = new Float32Array(256 * 128 * 4);
-  for (let y = 0; y < 128; y++)
-    for (let x = 0; x < 256; x++) {
-      const band = Math.pow(Math.abs(Math.sin(x * 0.054 + y * 0.014)), 14);
-      const l =
-        0.032 + band * 2.55 + (y > 84 && y < 99 ? 3.7 : y > 60 && y < 64 ? 1.1 : y > 27 && y < 34 ? 0.72 : 0);
-      data.set([l, l * 0.91, l * 0.79, 1], 4 * (x + y * 256));
-    }
-  const map = new T.DataTexture(data, 256, 128, T.RGBAFormat, T.FloatType);
-  map.mapping = T.EquirectangularReflectionMapping;
+  const faces = Array.from({ length: 6 }, (_, i) => {
+    const face = document.createElement("canvas");
+    face.width = face.height = 64;
+    const ctx = face.getContext("2d")!;
+    const bands = ctx.createLinearGradient(0, 0, i % 2 ? 8 : 24, 64);
+    for (const [stop, color] of [
+      [0, "#402009"], [.14, "#ffde96"], [.21, "#fff7db"], [.31, "#682f09"],
+      [.54, "#160d08"], [.64, "#e0a34b"], [.73, "#fff7d0"], [.86, "#492805"], [1, "#100807"],
+    ] as const) bands.addColorStop(stop, color);
+    ctx.fillStyle = bands;
+    ctx.fillRect(0, 0, 64, 64);
+    return face;
+  });
+  const map = new T.CubeTexture(faces);
+  map.colorSpace = T.SRGBColorSpace;
   map.needsUpdate = true;
   return map;
 }
@@ -55,13 +61,12 @@ export function lamp(map: T.Texture) {
   halo.position.z = -0.6;
   const glass = new T.Mesh(
     new T.SphereGeometry(0.63, 48, 32),
-    new T.MeshPhysicalMaterial({
+    new T.MeshPhongMaterial({
       color: 0xffad42,
       transparent: true,
       opacity: 0.24,
-      roughness: 0.12,
-      metalness: 0.32,
-      clearcoat: 1,
+      shininess: 90,
+      specular: 0xffefc0,
       depthWrite: false,
     }),
   );
@@ -86,7 +91,7 @@ export function lamp(map: T.Texture) {
   face.position.z = 0.65;
   face.renderOrder = 3;
   root.add(halo, glass, face);
-  const brass = new T.MeshStandardMaterial({ color: 0xffbc51, metalness: 0.94, roughness: 0.23 });
+  const brass = new T.MeshPhongMaterial({ color: 0xffbc51, specular: 0xffda91, shininess: 54 });
   for (let i = 0; i < 3; i++) {
     const thread = new T.Mesh(new T.TorusGeometry(0.217, 0.044, 10, 36), brass);
     thread.rotation.x = Math.PI / 2 - 0.1;

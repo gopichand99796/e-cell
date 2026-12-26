@@ -66,7 +66,7 @@ export function createGoldDust(canvas: HTMLCanvasElement, { reducedMotion }: Opt
   const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
   const build = () => {
-    dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+    dpr = Math.min(window.devicePixelRatio || 1, 1);
     w = window.innerWidth;
     h = window.innerHeight;
     canvas.width = Math.round(w * dpr);
@@ -227,8 +227,8 @@ export function createGoldDust(canvas: HTMLCanvasElement, { reducedMotion }: Opt
   let last = performance.now();
   const frame = (now: number) => {
     // Slow drift needs fewer updates than input. The entrance covers the field.
-    if (document.documentElement.dataset.rise === "playing" ||
-        (!scrollDelta && now - last < 1000 / 30 - 1)) {
+    if (document.documentElement.dataset.rise ||
+        now - last < 1000 / 30 - 1) {
       raf = requestAnimationFrame(frame);
       return;
     }

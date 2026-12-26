@@ -21,7 +21,6 @@ type Body = {
 const CHAMPAGNE = new THREE.Color("#e7c58d");
 const ANTIQUE = new THREE.Color("#b68a4a");
 const BRONZE = new THREE.Color("#79552d");
-const WHITE = new THREE.Color("#ffffff");
 
 /** ₹ as a single outline (bars, bowl, return stroke and leg), centred in a 0.68 × 1 box. */
 function rupeeShape() {
@@ -50,8 +49,8 @@ function rupeeGeometry(depth: number, bevel: number) {
     bevelEnabled: true,
     bevelThickness: bevel,
     bevelSize: bevel * 0.6,
-    bevelSegments: 3,
-    curveSegments: 20,
+    bevelSegments: 2,
+    curveSegments: 12,
   });
   g.translate(0, 0, -depth / 2);
   return g;
@@ -64,7 +63,7 @@ function coinGeometry() {
     [0, -0.06], [0.78, -0.06], [0.83, -0.095], [0.95, -0.095], [1, -0.07],
     [1, 0.07], [0.95, 0.095], [0.83, 0.095], [0.78, 0.06], [0, 0.06],
   ].map(([x, y]) => new THREE.Vector2(x, y));
-  const body = new THREE.LatheGeometry(profile, 72).toNonIndexed();
+  const body = new THREE.LatheGeometry(profile, 80).toNonIndexed();
   body.deleteAttribute("uv");
 
   const faces = [1, -1].map((side) => {
@@ -82,39 +81,48 @@ function coinGeometry() {
   return merged;
 }
 
-/** Dark studio with a few warm softboxes, so metal reflects light instead of a white room. */
-function studioEnvironment(renderer: THREE.WebGLRenderer) {
-  const env = new THREE.Scene();
-  const room = new THREE.Mesh(
-    new THREE.BoxGeometry(20, 20, 20),
-    new THREE.MeshBasicMaterial({ color: 0x060606, side: THREE.BackSide }),
-  );
-  env.add(room);
-  const panel = (w: number, h: number, color: string, power: number, pos: number[], look = [0, 0, 0]) => {
-    const m = new THREE.Mesh(
-      new THREE.PlaneGeometry(w, h),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide }),
-    );
-    m.position.fromArray(pos);
-    m.lookAt(new THREE.Vector3().fromArray(look));
-    env.add(m);
-    return m;
-  };
-  panel(10, 4, "#fff1dc", 6, [-5, 7, 4]); // key softbox, top left
-  panel(7, 2.5, "#ffe9c8", 2.4, [1, 4, 10]); // soft front light so faces turned to camera still glow
-  panel(2, 10, "#ffd7a0", 2.4, [8, 0, -2]); // warm strip, right
-  panel(6, 1, "#ffffff", 1.2, [0, -7, 6]); // faint floor bounce
-  panel(3, 3, "#c9d2ff", 0.35, [-8, -2, -6]); // whisper of cool fill
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const environment = pmrem.fromScene(env, 0.035);
-  pmrem.dispose();
-  env.traverse((o) => {
-    if (o instanceof THREE.Mesh) {
-      o.geometry.dispose();
-      (o.material as THREE.Material).dispose();
-    }
+// Analytic softboxes give the coins a moving studio reflection without
+// generating a filtered environment map or sampling it for every fragment.
+function goldMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: { time: { value: 0 }, glow: { value: 0 } },
+    vertexShader: `
+      varying vec3 tint, surface, eye;
+      void main() {
+        vec4 view = modelViewMatrix * instanceMatrix * vec4(position, 1.);
+        eye = -view.xyz;
+        surface = normalMatrix * mat3(instanceMatrix) * normal;
+        tint = instanceColor;
+        gl_Position = projectionMatrix * view;
+      }`,
+    fragmentShader: `
+      uniform float time, glow;
+      varying vec3 tint, surface, eye;
+      void main() {
+        vec3 n = normalize(surface);
+        vec3 v = normalize(eye);
+        vec3 r = reflect(-v, n);
+        // A dark studio with a broad overhead source, a front softbox and
+        // two narrow edge lights. The die and the field share one metal finish.
+        float key = smoothstep(.78, .995, dot(r, vec3(-.527, .738, .422)));
+        float front = smoothstep(.74, 1., dot(r, vec3(.092, .370, .924)));
+        float fill = smoothstep(.03, .98, r.z - .32 * r.x);
+        float strip = smoothstep(.932, .999, abs(r.x + .055 * r.y));
+        float bounce = smoothstep(.94, 1., -r.y);
+        float fresnel = pow(1. - clamp(dot(n, v), 0., 1.), 5.);
+        vec3 metal = mix(tint, vec3(1.), fresnel);
+        vec3 light = vec3(.065, .044, .029) + vec3(1., .78, .52) *
+          (4.6 * key * key + .91 * front * front + 2.8 * strip + 1.3 * bounce);
+        light += vec3(.24, .16, .073) * fill;
+        vec3 color = metal * light + vec3(.24, .09, .018) * glow;
+        // Small, concentrated glints move across the curved lip as the coin turns.
+        vec3 rim = normalize(vec3(.94, .24 + .13 * sin(time * .32), -.22));
+        color += vec3(1., .81, .54) * 7. * smoothstep(.982, 1., dot(r, rim));
+        gl_FragColor = vec4(mix(color, vec3(.002), smoothstep(11., 33., eye.z)), 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
   });
-  return environment;
 }
 
 // Compose in viewport coordinates so the entire arc stays beside the wordmark
@@ -140,7 +148,6 @@ export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, e
 
   const host = document.getElementById("hero")!;
   const { state: flow, measure, sample, advance, sections } = createFlow(reducedMotion);
-  const tint = new THREE.Color();
   const target = new THREE.Vector3(), turn = new THREE.Quaternion();
   const tan = () => Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   // Match the header's mobile layout, including landscape phones.
@@ -151,31 +158,13 @@ export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, e
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
-  const environment = studioEnvironment(renderer);
-  scene.environment = environment.texture;
   scene.fog = new THREE.Fog(0x080909, 11, 33); // far objects sink into the background
 
   const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 60);
   camera.position.set(0, 0, 10);
 
-  const key = new THREE.DirectionalLight(0xffe6c4, 2.2);
-  key.position.set(-4, 6, 6);
-  const rim = new THREE.PointLight(0xffc887, 30, 18, 1.6);
-  rim.position.set(5, 1, 1);
-  scene.add(key, rim, new THREE.AmbientLight(0x2a2016, 0.6));
-
-  const material = new THREE.MeshPhysicalMaterial({
-    color: 0xffffff, // tinted per instance
-    emissive: 0x804010,
-    emissiveIntensity: 0,
-    metalness: 1,
-    roughness: 0.27,
-    clearcoat: 0.35,
-    clearcoatRoughness: 0.2,
-    envMapIntensity: 1.15,
-  });
-
-  const counts = { coins: lanes.length + 28, rupees: 7, dust: mobile ? 140 : 260 };
+  const material = goldMaterial();
+  const counts = { coins: lanes.length + 21, rupees: 6, dust: mobile ? 140 : 260 };
   const coinGeo = coinGeometry();
   const rupeeGeo = rupeeGeometry(0.14, 0.035);
   const coins = new THREE.InstancedMesh(coinGeo, material, counts.coins);
@@ -242,7 +231,7 @@ export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, e
     mobile = w <= 960;
     gutterRatio = Math.min(80 / w, 0.05);
     if (mobile && !entrance?.active) return;
-    const ratio = Math.min(window.devicePixelRatio, mobile ? 1.25 : 1.5, Math.sqrt(2400000 / (w * h)));
+    const ratio = Math.min(window.devicePixelRatio, mobile ? 1.25 : 1.15, Math.sqrt(1400000 / (w * h)));
     renderer.setPixelRatio(ratio);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
@@ -259,7 +248,7 @@ export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, e
   const p = new THREE.Vector3(), s = new THREE.Vector3();
   const place = (mesh: THREE.InstancedMesh, bodies: Body[], time: number) => {
     const split = flow.split;
-    mesh.count = split === 1 ? (mesh === coins ? flow.count : 0) : bodies.length;
+    mesh.count = split >= .97 ? (mesh === coins ? flow.count : 0) : bodies.length;
     for (let i = 0; i < mesh.count; i++) {
       const b = bodies[i];
       if (mesh === coins && i < lanes.length) {
@@ -320,7 +309,7 @@ export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, e
     pointer.y = (ev.clientY / window.innerHeight) * 2 - 1;
   };
 
-  // Reuse the instanced coin buffer, lighting and environment for the opening shot.
+  // Reuse the instanced coin buffer for the opening shot.
   let lean = 0;
   function drawEntrance(elapsed: number, dt: number) {
     const ease = THREE.MathUtils.smoothstep;
@@ -332,10 +321,8 @@ export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, e
     rupees.count = 0;
     dust.visible = elapsed > timing.burst;
     dustMat.opacity = reveal * 0.65;
-    key.intensity = 3 + lean + flare * 8;
-    material.emissive.setHex(0x835735);
-    material.emissiveIntensity = 0.4 + lean * 0.24 + flare * 1.6;
-    coins.setColorAt(0, tint.copy(CHAMPAGNE).lerp(WHITE, 0.32));
+    material.uniforms.glow.value = .38 + lean * .25 + flare * 2.;
+    coins.setColorAt(0, ANTIQUE);
     if (coins.instanceColor) coins.instanceColor.needsUpdate = true;
     coins.count = elapsed < timing.burst ? 1 : portrait ? 5 : 9;
     for (let i = 0; i < coins.count; i++) {
@@ -398,9 +385,15 @@ export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, e
     }
     // Keep the curtain in sync on scroll, but stop WebGL after the mobile intro.
     const elapsed = entrance?.started ? now - entrance.started : 0;
-    const opening = entrance?.active && elapsed < timing.swap;
+    // Switch while the cloud centre is opaque, before the CSS stacking change.
+    const opening = entrance?.active && elapsed < timing.swap - 100;
     if (mobile && !opening) {
       canvas.style.visibility = "hidden";
+      return;
+    }
+    if (entrance?.active && elapsed >= timing.clouds && elapsed < timing.end &&
+        now - last < 1000 / 30 - 1) {
+      raf = requestAnimationFrame(frame);
       return;
     }
     canvas.style.removeProperty("visibility");
@@ -422,14 +415,11 @@ export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, e
 
     dustMat.opacity = 0.45 * (1 - flow.split);
     dust.visible = flow.split < 1;
-    // slow drift in the light so reflections keep moving across the metal
-    rim.position.set(5 + Math.sin(time * 0.25) * 1.5, 1 + Math.cos(time * 0.2) * 1.2, 1);
-    key.intensity = 2.2 + Math.sin(time * 0.35) * 0.25;
+    material.uniforms.time.value = time;
     if (opening) {
       drawEntrance(elapsed, dt);
     } else {
-      material.emissive.setHex(0x804010);
-      material.emissiveIntensity = flow.split * 0.46;
+      material.uniforms.glow.value = flow.split * .12;
       place(coins, coinBodies, time);
       place(rupees, rupeeBodies, time);
     }
@@ -475,7 +465,6 @@ export function createCapitalScene(canvas: HTMLCanvasElement, { reducedMotion, e
       [material, dustMat].forEach((mt) => mt.dispose());
       coins.dispose();
       rupees.dispose();
-      environment.dispose();
       renderer.dispose();
     },
   };

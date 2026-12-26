@@ -46,7 +46,7 @@ export default function Entrance() {
         <span>TAP TO ENTER</span>
       </button>
       <div className="rise-light" aria-hidden />
-      <div className="rise-clouds" aria-hidden><i /><i /><i /><i /></div>
+      <div className="rise-clouds" aria-hidden><i /><i /></div>
     </div>
   );
 }

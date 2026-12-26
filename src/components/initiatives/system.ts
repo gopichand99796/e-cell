@@ -29,7 +29,6 @@ export function createSystem(
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(10, 1, 0.1, 220);
   const env = studio();
-  scene.environment = env;
   const glow = glowMap();
   const sun = lamp(glow);
   const journey = flight();
@@ -73,7 +72,7 @@ export function createSystem(
   }));
   scene.add(plane);
   const bodies = orbits.map((spec, i) => {
-    const mesh = sculpture(spec.model);
+    const mesh = sculpture(spec.model, env);
     const points = Array.from(
       { length: 256 },
       (_, j) => new T.Vector3(Math.cos((j * tau) / 256), Math.sin((j * tau) / 256), 0),
@@ -150,9 +149,11 @@ export function createSystem(
     camera.aspect = width / height;
     baseFov = camera.fov = (2 * Math.atan(height / (2 * scale * config.distance))) / rad;
     camera.updateProjectionMatrix();
-    ratio = Math.min(window.devicePixelRatio, mobile() ? 1.65 : 1.5);
-    renderer.setPixelRatio(ratio);
-    renderer.setSize(width, height, false);
+    ratio = Math.min(window.devicePixelRatio, 1.25, Math.sqrt(1250000 / (width * height)));
+    if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
+    if (canvas.width !== Math.floor(width * ratio) || canvas.height !== Math.floor(height * ratio)) {
+      renderer.setSize(width, height, false);
+    }
     labelSizes = labels.map((l) => ({ x: 0, y: 0, w: l.offsetWidth, h: l.offsetHeight }));
     previous = [];
   }
@@ -166,9 +167,22 @@ export function createSystem(
     slowFrames = 0;
   let gearTime = 0;
   const pixel = new T.Vector2();
+  // Draw one complete frame offscreen, including the projected labels.
+  // Only run the continuous orbit loop while the scene is in view.
+  let compiled = false;
+  let needsPaint = true;
+  let scrollingUntil = 0;
+  function onScroll() {
+    if (visible) scrollingUntil = performance.now() + 90;
+  }
   function render(now: number) {
     frame = 0;
-    if (!visible || document.hidden || !alive) return;
+    if (!compiled || (!visible && !needsPaint) || document.hidden || !alive) return;
+    if (!needsPaint && state.selected < 0 && now < scrollingUntil && now - last < 1000 / 30 - 1) {
+      schedule();
+      return;
+    }
+    needsPaint = false;
     const delta = last ? (now - last) / 1000 : 0;
     last = now;
     const dt = Math.min(0.075, delta);
@@ -359,17 +373,18 @@ export function createSystem(
     }
     if (entry > 0) pass.draw(renderer, scene, camera, journey.values, mobile(), focus);
     else renderer.render(scene, camera);
+    if (!stage.hasAttribute("data-painted")) stage.setAttribute("data-painted", "");
     if (reverse && t >= times.back) {
       state.selected = -1;
       state.elapsed = 0;
       state.phase = "idle";
       onFinish();
     }
-    if (state.phase !== "detail" || t < times.open) frame = requestAnimationFrame(render);
+    if (visible && (state.phase !== "detail" || t < times.open)) schedule();
     else last = 0;
   }
   function schedule() {
-    if (alive && visible && !document.hidden && !frame) frame = requestAnimationFrame(render);
+    if (alive && compiled && (visible || needsPaint) && !document.hidden && !frame) frame = requestAnimationFrame(render);
   }
   function move(e: PointerEvent) {
     if (e.pointerType !== "mouse" || state.selected >= 0) return;
@@ -381,6 +396,7 @@ export function createSystem(
     schedule();
   }
   function measure() {
+    needsPaint = true;
     resize();
     schedule();
   }
@@ -397,6 +413,7 @@ export function createSystem(
     attributes: true,
     attributeFilter: ["data-return", "data-detail", "data-ready"],
   });
+  window.addEventListener("scroll", onScroll, { passive: true });
   stage.addEventListener("pointermove", move);
   document.addEventListener("visibilitychange", visibility);
   canvas.addEventListener("webglcontextlost", onLoss);
@@ -404,8 +421,18 @@ export function createSystem(
     if (alive) measure();
   });
   resize();
+  // Start GPU program compilation while the section is still below the fold.
+  renderer.compileAsync(scene, camera).then(() => {
+    if (!alive) return;
+    compiled = true;
+    schedule();
+  }, () => {
+    if (alive) onLoss();
+  });
   return () => {
     alive = false;
+    stage.removeAttribute("data-painted");
+    window.removeEventListener("scroll", onScroll);
     cancelAnimationFrame(frame);
     observer.disconnect();
     size.disconnect();

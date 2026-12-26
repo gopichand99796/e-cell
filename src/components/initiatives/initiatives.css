@@ -37,10 +37,10 @@
   justify-content: center;
   gap: 1em;
   font:
-    600 clamp(1.24rem, 2vw, 2.55rem) / 1.2 var(--font-display),
+    600 clamp(1rem, 1.55vw, 1.85rem) / 1.2 var(--font-display),
     sans-serif;
-  letter-spacing: 0.32em;
-  text-indent: 0.32em;
+  letter-spacing: 0.26em;
+  text-indent: 0.26em;
   text-transform: uppercase;
   color: #efd196;
   padding-top: clamp(1.2rem, 3.2svh, 3rem);
@@ -70,13 +70,17 @@
   min-height: 44px;
   color: #faebca;
 }
+.solar-stage:not([data-painted]) .solar-object,
+.solar-stage:not([data-painted]) .solar-object span,
 .universe[data-ready="false"] .solar-object,
 .universe[data-ready="false"] .solar-object span {
+  position: static;
   width: auto !important;
   height: auto !important;
   transform: none !important;
   opacity: 1 !important;
 }
+.solar-stage:not([data-painted]) :is(.solar-brand, .solar-object i),
 .universe[data-ready="false"] .solar-object i {
   display: none;
 }
@@ -87,14 +91,14 @@
   height: 100%;
   display: block;
 }
-[data-ready="true"] .solar-object,
+[data-ready="true"] [data-painted] .solar-object,
 .solar-brand {
   position: absolute;
   top: 0;
   left: 0;
   display: block;
-  font-size: clamp(1rem, 1.26vw, 1.34rem);
-  font-weight: 700;
+  font-size: clamp(0.875rem, 1.04vw, 1.0625rem);
+  font-weight: 600;
   line-height: 1.15;
   text-align: center;
   text-shadow:
@@ -113,7 +117,7 @@
 .solar-object:focus-visible {
   color: #ffdc83;
 }
-[data-ready="true"] .solar-object span {
+[data-ready="true"] [data-painted] .solar-object span {
   position: absolute;
   top: 50%;
   left: 50%;
@@ -144,7 +148,7 @@
   align-items: center;
   gap: 0.8rem;
   min-height: 44px;
-  font-size: clamp(0.95rem, 1.15vw, 1.3rem);
+  font-size: clamp(0.875rem, 1vw, 1rem);
   font-weight: 600;
 }
 .solar-controls button span {
@@ -261,7 +265,7 @@
   font-family: var(--font-display), sans-serif;
   font-weight: 600;
   color: var(--color-champagne);
-  font-size: clamp(1.8rem, 3.5vw, 3.2rem);
+  font-size: clamp(1.55rem, 2.75vw, 2.625rem);
   line-height: 1.08;
   letter-spacing: -0.035em;
 }
@@ -371,7 +375,7 @@
 }
 .initiative-card-copy h3 {
   font:
-    600 clamp(1.45rem, 6.7vw, 2rem) / 1.13 var(--font-display),
+    600 clamp(1.25rem, 5.5vw, 1.625rem) / 1.13 var(--font-display),
     sans-serif;
   letter-spacing: -0.03em;
   color: #f3cc88;

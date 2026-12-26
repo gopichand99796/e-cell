@@ -28,10 +28,14 @@ function batch(group: T.Group) {
   });
 }
 
-export function sculpture(kind: (typeof orbits)[number]["model"]) {
+export function sculpture(kind: (typeof orbits)[number]["model"], envMap: T.CubeTexture) {
   const root = new T.Group();
   const metal = (color: number, roughness = 0.23, metalness = 0.89) =>
-    new T.MeshStandardMaterial({ color, roughness, metalness });
+    new T.MeshPhongMaterial({
+      color, envMap, combine: T.MixOperation, reflectivity: metalness * .55,
+      specular: new T.Color(0xffe7b4).multiplyScalar(metalness),
+      shininess: Math.round(3 / (roughness * roughness)),
+    });
   const gold = metal(0xe5a045),
     trim = metal(0xffcb75, 0.17),
     bronze = metal(0xb26929, 0.32);
@@ -52,20 +56,20 @@ export function sculpture(kind: (typeof orbits)[number]["model"]) {
     return mesh;
   }
   function box(p: T.Group, m: T.Material, w: number, h: number, d: number, r: number, x = 0, y = 0, z = 0) {
-    return add(p, new RoundedBoxGeometry(w, h, d, 3, r), m, x, y, z);
+    return add(p, new RoundedBoxGeometry(w, h, d, 2, r), m, x, y, z);
   }
   function turn(p: T.Group, m: T.Material, profile: Profile) {
     return add(
       p,
       new T.LatheGeometry(
         profile.map(([x, y]) => new T.Vector2(x, y)),
-        48,
+        36,
       ),
       m,
     );
   }
   function rim(p: T.Group, m: T.Material, r: number, t: number, y: number, z = 0) {
-    return add(p, new T.TorusGeometry(r, t, 8, 48), m, 0, y, z);
+    return add(p, new T.TorusGeometry(r, t, 6, 36), m, 0, y, z);
   }
   function pipe(p: T.Group, m: T.Material, r: number, ...points: Point[]) {
     const path = new T.CatmullRomCurve3(points.map((v) => new T.Vector3(...v)));
@@ -446,7 +450,7 @@ export function sculpture(kind: (typeof orbits)[number]["model"]) {
     update(t: number, pulse: number, hover: number, progress: number, dim: number) {
       animate(t, pulse, hover, progress);
       for (const m of finishes) {
-        m.envMapIntensity = 0.84 * dim;
+        m.reflectivity = (m === ink ? .04 : .49) * dim;
         m.color.copy(baseColors[finishes.indexOf(m)]).multiplyScalar(dim);
         m.emissive
           .setHex(0xff981f)
