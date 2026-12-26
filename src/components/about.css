@@ -104,7 +104,6 @@
 .about-grid:has(.about-region:nth-child(-n+2):hover) .vertical i:first-child,
 .about-grid:has(.about-region:nth-child(n+3):hover) .vertical i:last-child { filter: brightness(1.28); }
 .medallion {
-  filter: saturate(.76) brightness(.92);
   width: var(--disc);
   aspect-ratio: 1;
   border-radius: 50%;
@@ -141,9 +140,19 @@
   position: absolute;
   inset: 0;
   margin: auto;
-  width: auto;
+  aspect-ratio: 306 / 476;
   height: 74%;
-  filter: drop-shadow(0 4px 4px #070400) drop-shadow(0 0 12px #e7ac4026);
+  filter: drop-shadow(0 0 4px #ffce5080)
+    drop-shadow(0 0 18px #ff990066);
+}
+.medallion-logo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  mask: url(/images/ecell-logo.png) center / contain no-repeat;
+  background: linear-gradient(125deg,
+    #955822 5%, #e1a74e 20%, #fff1bf 30%, #e0ad59 39%,
+    #ac6b28 49%, #f3c779 61%, #fff2ca 67%, #bd8038 79%, #f4cf89 95%);
 }
 .about-orbit { inset: 0; animation: orbit 36s linear infinite; }
 .about-orbit i {

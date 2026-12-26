@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { about } from "@/content/ecell";
 import "./about.css";
 
@@ -12,7 +11,7 @@ function Medallion() {
   return (
     <div className="medallion" aria-hidden>
       <div className="medallion-face">
-        <Image src="/images/ecell-logo.png" alt="" width={306} height={476} className="medallion-logo" />
+        <span className="medallion-logo" />
       </div>
       <div className="about-orbit"><i /><i /><i /><i /></div>
     </div>

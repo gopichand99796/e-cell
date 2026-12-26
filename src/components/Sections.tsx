@@ -1,4 +1,4 @@
-export { default as Initiatives } from "./InitiativesCarousel";
+export { default as Initiatives } from "./initiatives/Initiatives";
 import MembersCarousel from "@/components/MembersCarousel";
 import { words } from "@/components/reveal";
 import { contact, managers, coreMembers, coordinators } from "@/content/ecell";
