@@ -270,9 +270,6 @@ function OrbitalInitiatives() {
       <h2 id="events-title">Initiatives</h2>
       <div ref={stage} className="solar-stage" role="group" aria-label="Explore initiatives" inert={!!item}>
         <canvas aria-hidden />
-        <span className="solar-brand" aria-hidden>
-          E-Cell
-        </span>
         {initiatives.map((entry, i) => (
           <button
             key={entry.name}

@@ -62,8 +62,7 @@
   display: grid;
   place-content: center;
 }
-.solar-stage canvas,
-.solar-brand {
+.solar-stage canvas {
   display: none;
 }
 .solar-object {
@@ -80,7 +79,7 @@
   transform: none !important;
   opacity: 1 !important;
 }
-.solar-stage:not([data-painted]) :is(.solar-brand, .solar-object i),
+.solar-stage:not([data-painted]) .solar-object i,
 .universe[data-ready="false"] .solar-object i {
   display: none;
 }
@@ -91,8 +90,7 @@
   height: 100%;
   display: block;
 }
-[data-ready="true"] [data-painted] .solar-object,
-.solar-brand {
+[data-ready="true"] [data-painted] .solar-object {
   position: absolute;
   top: 0;
   left: 0;
@@ -106,9 +104,6 @@
     0 0 8px #000,
     0 0 2px #000;
   transition: color 0.3s;
-}
-[data-ready="false"] .solar-brand {
-  display: none;
 }
 [data-ready="true"] .solar-object {
   border-radius: 50%;

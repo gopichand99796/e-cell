@@ -56,7 +56,6 @@ export function createSystem(
   );
   dust.frustumCulled = false;
   scene.add(dust);
-  const brand = stage.querySelector<HTMLElement>(".solar-brand")!;
   const buttons = Array.from(stage.querySelectorAll("button"));
   const labels = buttons.map((b) => b.querySelector("span")!);
   const leaders = buttons.map((b) => b.querySelector("i")!);
@@ -219,10 +218,10 @@ export function createSystem(
     const focus = active?.mesh.root.position ?? origin;
     // Each pivot follows an exact circle. Only the sculpture's altitude
     // changes when its projected silhouette approaches another one.
+    const lampScale = unit * 1.2 * (1 + charge * 0.08);
     const updatePosition = !busy || (t <= times.stop && !reverse) || !target.mesh.root.position.lengthSq();
     if (updatePosition) {
-      anchors[0].radius = unit * (portrait ? 1.41 : 1.62);
-      anchors[0].y = portrait ? 0 : -11 / scale;
+      anchors[0].radius = lampScale;
       for (const b of bodies) {
         const a = anchors[b.i + 1];
         b.angle = b.spec.phase * rad + (time * tau) / b.spec.period;
@@ -282,7 +281,7 @@ export function createSystem(
       camera.fov = baseFov;
       camera.updateProjectionMatrix();
     }
-    sun.root.scale.setScalar(unit * 1.55 * (1 + charge * 0.08));
+    sun.root.scale.setScalar(lampScale);
     sun.root.visible = cursor < 0.79 || reduced;
     if (target && !reduced) {
       journey.pose(
@@ -330,10 +329,7 @@ export function createSystem(
         pixel.set(((projected.x + 1) * width) / 2, ((1 - projected.y) * height) / 2);
         return config.distance / (camera.position.z - position.z);
       }
-      const lampSize = unit * 1.55 * scale;
-      brand.style.transform =
-        "translate(" + width / 2 + "px," + (height / 2 + lampSize + 5) + "px) translateX(-50%)";
-      brand.style.opacity = String(1 - dim);
+      const lampSize = lampScale * scale;
       const boxes = bodies.map((b) => {
         const depth = project(b.mesh.root.position);
         const size = b.mesh.root.scale.x * scale * depth * 2;
@@ -343,7 +339,7 @@ export function createSystem(
         Object.assign(b.box, { x: pixel.x, y: pixel.y, w, h });
         return b.box;
       });
-      boxes.push({ x: width / 2, y: height / 2 + 11, w: lampSize * 1.4, h: lampSize * 2 + 32 });
+      boxes.push({ x: width / 2, y: height / 2, w: lampSize * 1.4, h: lampSize * 2 });
 
       previous = layout(width, height, boxes, labelSizes, previous, selected >= 0 ? selected : hover, dt);
       bodies.forEach(({ box, i }, j) => {
@@ -368,7 +364,6 @@ export function createSystem(
         button.style.opacity = String((1 - dim) * (1 - (i !== hover ? 0.38 * (active?.highlight ?? 0) : 0)));
       });
     } else {
-      brand.style.opacity = "0";
       for (const b of buttons) b.style.opacity = "0";
     }
     if (entry > 0) pass.draw(renderer, scene, camera, journey.values, mobile(), focus);
