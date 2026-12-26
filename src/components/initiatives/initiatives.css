@@ -316,26 +316,22 @@
   background: #f5cd84;
 }
 .initiative-swipes[data-dragging] {
-  scroll-snap-type: none;
   cursor: grabbing;
 }
 .initiative-swipes {
   position: relative;
-  display: flex;
-  align-items: flex-start;
-  /* Leave the neighboring card outside the gutter at each snap point. */
-  gap: 7%;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scroll-snap-type: x mandatory;
+  overflow: clip;
   touch-action: pan-y pinch-zoom;
   user-select: none;
   cursor: grab;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
   padding-inline: 6%;
   mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
   transition: height 0.25s ease;
+}
+.initiative-track {
+  display: flex;
+  align-items: flex-start;
+  gap: 7%;
 }
 .initiative-swipes:focus-visible {
   outline: none;
@@ -347,8 +343,6 @@
 .initiative-swipes article {
   flex: 0 0 100%;
   min-width: 0;
-  scroll-snap-align: center;
-  scroll-snap-stop: always;
   background: linear-gradient(150deg, #211a0f, #0e0d0b 68%);
   border: 1px solid #dca86355;
   border-radius: 1rem;

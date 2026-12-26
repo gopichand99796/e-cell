@@ -5,3 +5,13 @@ export function swipeStep(dx: number, duration: number, width: number) {
     ? -Math.sign(dx)
     : 0;
 }
+
+// Integrate both carousels in card units so the easing is independent of screen size.
+export function advanceCard(pos: number, velocity: number, target: number, dt: number) {
+  for (let t = Math.min(dt, 0.25); t > 0; t -= 1 / 120) {
+    const h = Math.min(t, 1 / 120);
+    velocity += ((target - pos) * 170 - velocity * 24) * h;
+    pos += velocity * h;
+  }
+  return { pos, velocity };
+}

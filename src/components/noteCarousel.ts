@@ -1,4 +1,4 @@
-import { swipeStep } from "./swipe";
+import { advanceCard, swipeStep } from "./swipe";
 
 // Banknote carousel motion: one continuous position driven by a spring in requestAnimationFrame,
 // written straight to the DOM so dragging and settling never wait on React renders.
@@ -95,12 +95,7 @@ export function createNoteCarousel(
     const dt = Math.min(Math.max((now - last) / 1000, 0), 0.25);
     last = now;
     if (!drag?.moved) {
-      // near-critically damped spring: quick, no visible bounce; small substeps keep it stable on slow frames
-      for (let t = dt; t > 0; t -= 1 / 120) {
-        const h = Math.min(t, 1 / 120);
-        vel += ((target - pos) * 170 - vel * 24) * h;
-        pos += vel * h;
-      }
+      ({ pos, velocity: vel } = advanceCard(pos, vel, target, dt));
     }
     lean += (leanTarget - lean) * (1 - Math.exp(-dt * 8));
     render();

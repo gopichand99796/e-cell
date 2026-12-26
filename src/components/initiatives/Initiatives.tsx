@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { initiatives, type Initiative } from "@/content/ecell";
 import type { Playback } from "./config";
-import { swipeStep } from "../swipe";
+import { advanceCard, swipeStep } from "../swipe";
 import "./initiatives.css";
 
 const cardQuery = "(max-width: 760px), (max-width: 960px) and (pointer: coarse) and (orientation: landscape)";
@@ -37,41 +37,68 @@ function Description({ item }: { item: Initiative }) {
 function SwipeCards() {
   const rail = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState(0);
-  const stride = useRef(0);
+  const motion = useRef({ pos: 0, velocity: 0, target: 0, spacing: 1 });
   const drag = useRef<{ id: number; x: number; y: number; time: number; start: number; index: number; moved: boolean } | null>(null);
+  const animate = useRef<() => void>(() => {});
+  const limit = (index: number) => Math.max(0, Math.min(initiatives.length - 1, index));
 
   function goTo(index: number) {
-    const track = rail.current!;
-    track.scrollTo({
-      left: Math.max(0, Math.min(initiatives.length - 1, index)) * stride.current,
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-    });
+    motion.current.target = limit(index);
+    animate.current();
   }
 
   useEffect(() => {
-    const track = rail.current!;
+    const viewport = rail.current!;
+    const track = viewport.firstElementChild as HTMLElement;
     const cards = Array.from(track.children) as HTMLElement[];
-    let index = 0;
-    function measure() {
-      stride.current = cards[1].offsetLeft - cards[0].offsetLeft;
-      track.style.height = cards[index].offsetHeight + "px";
+    const state = motion.current;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let stride = 0, frame = 0, last = 0, active = -1;
+    let heights: number[] = [];
+
+    function paint() {
+      track.style.transform = `translate3d(${-state.pos * stride}px, 0, 0)`;
+      const index = limit(Math.round(state.pos));
+      if (index !== active) {
+        active = index;
+        setCurrent(index);
+        viewport.style.height = heights[index] + "px";
+      }
     }
-    function sync() {
-      if (!stride.current || drag.current?.moved) return;
-      const next = Math.max(0, Math.min(cards.length - 1, Math.round(track.scrollLeft / stride.current)));
-      if (index === next) return;
-      index = next;
-      track.style.height = cards[index].offsetHeight + "px";
-      setCurrent(index);
+
+    function tick(now: number) {
+      frame = 0;
+      if (!drag.current?.moved) {
+        const dt = Math.max(0, now - last) / 1000;
+        Object.assign(state, advanceCard(state.pos, state.velocity, state.target, dt));
+        if (reduced.matches || (Math.abs(state.target - state.pos) < 0.0005 && Math.abs(state.velocity) < 0.005)) {
+          state.pos = state.target;
+          state.velocity = 0;
+        } else frame = requestAnimationFrame(tick);
+      }
+      last = now;
+      paint();
+    }
+
+    animate.current = () => {
+      if (frame) return;
+      last = performance.now();
+      frame = requestAnimationFrame(tick);
+    };
+    function measure() {
+      const first = cards[0].getBoundingClientRect();
+      stride = cards[1].getBoundingClientRect().left - first.left;
+      state.spacing = Math.max(1, first.width * 0.8);
+      heights = cards.map(card => card.offsetHeight);
+      active = -1;
+      paint();
     }
     const observer = new ResizeObserver(measure);
-    cards.forEach((card) => observer.observe(card));
-    track.addEventListener("scroll", sync, { passive: true });
+    cards.forEach(card => observer.observe(card));
     measure();
-    sync();
     return () => {
       observer.disconnect();
-      track.removeEventListener("scroll", sync);
+      cancelAnimationFrame(frame);
     };
   }, []);
 
@@ -81,7 +108,7 @@ function SwipeCards() {
     drag.current = null;
     if (!d.moved) return;
     delete e.currentTarget.dataset.dragging;
-    const step = e.type === "pointerup" ? swipeStep(e.clientX - d.x, e.timeStamp - d.time, stride.current) : 0;
+    const step = e.type === "pointerup" ? swipeStep(e.clientX - d.x, e.timeStamp - d.time, motion.current.spacing) : 0;
     goTo(d.index + step);
   }
   return (
@@ -100,9 +127,9 @@ function SwipeCards() {
         role="region"
         aria-label="Swipe through initiatives"
         onPointerDown={(e) => {
-          if (!e.isPrimary || e.button !== 0) return;
+          if (drag.current || !e.isPrimary || e.button !== 0) return;
           drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp,
-            start: e.currentTarget.scrollLeft, index: current, moved: false };
+            start: motion.current.pos, index: motion.current.target, moved: false };
           e.currentTarget.setPointerCapture(e.pointerId);
         }}
         onPointerMove={(e) => {
@@ -117,9 +144,15 @@ function SwipeCards() {
               return;
             }
             d.moved = true;
+            d.start = motion.current.pos;
+            motion.current.velocity = 0;
             e.currentTarget.dataset.dragging = "true";
           }
-          e.currentTarget.scrollLeft = d.start - dx;
+          const state = motion.current;
+          const next = d.start - Math.max(-1, Math.min(1, dx / state.spacing));
+          const edge = limit(next);
+          state.pos = edge + (next - edge) * 0.1;
+          animate.current();
         }}
         onPointerUp={release}
         onPointerCancel={release}
@@ -127,20 +160,22 @@ function SwipeCards() {
         onKeyDown={(e) => {
           if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
           e.preventDefault();
-          goTo(current + (e.key === "ArrowRight" ? 1 : -1));
+          goTo(motion.current.target + (e.key === "ArrowRight" ? 1 : -1));
         }}
       >
-        {initiatives.map((item, i) => (
-          <article key={item.name} aria-label={item.name} data-current={i === current}>
-            <div className="initiative-card-photo">
-              <Image src={item.image} alt={item.name + " initiative"} fill sizes="88vw" draggable={false} />
-            </div>
-            <div className="initiative-card-copy">
-              <h3>{item.name}</h3>
-              <Description item={item} />
-            </div>
-          </article>
-        ))}
+        <div className="initiative-track">
+          {initiatives.map((item, i) => (
+            <article key={item.name} aria-label={item.name} data-current={i === current}>
+              <div className="initiative-card-photo">
+                <Image src={item.image} alt={item.name + " initiative"} fill sizes="88vw" draggable={false} />
+              </div>
+              <div className="initiative-card-copy">
+                <h3>{item.name}</h3>
+                <Description item={item} />
+              </div>
+            </article>
+          ))}
+        </div>
       </div>
     </section>
   );
