@@ -347,7 +347,9 @@ h3 {
     background-color 0.3s;
 }
 
-.note-arrow:hover,
+.note-arrow:disabled { opacity: .35; cursor: default; }
+
+.note-arrow:enabled:hover,
 .note-arrow:focus-visible {
   border-color: #e7c58d;
   color: #e7c58d;

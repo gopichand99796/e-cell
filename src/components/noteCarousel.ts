@@ -38,12 +38,16 @@ export function slotStyle(o: number, spread = 55) {
 
 export function createNoteCarousel(
   stage: HTMLElement,
-  { reducedMotion, onChange, spread }: { reducedMotion: boolean; onChange: (i: number) => void; spread?: number },
+  { reducedMotion, onChange, spread }: { reducedMotion: boolean; onChange: (i: number, bounded: boolean) => void; spread?: number },
 ) {
   const slots = [...stage.querySelectorAll<HTMLElement>(".note-slot")];
   const shades = slots.map((s) => s.querySelector<HTMLElement>(".note-shade"));
   const N = slots.length;
-  let pos = 0; // current position in cards, unbounded
+  // A phone swipe should never bring the opposite end of the list into view.
+  const mobile = matchMedia("(max-width: 960px), (any-pointer: coarse)");
+  let bounded = mobile.matches;
+  const limit = (value: number) => bounded ? Math.max(0, Math.min(N - 1, value)) : value;
+  let pos = 0;
   let target = 0;
   let vel = 0;
   let lean = 0; // small cursor-driven offset, never navigates by itself
@@ -62,7 +66,7 @@ export function createNoteCarousel(
   const render = () => {
     const p = pos + lean;
     slots.forEach((s, i) => {
-      const o = wrap(i - p, N);
+      const o = bounded ? i - p : wrap(i - p, N);
       if (Math.abs(o) > 2.6 && s.style.opacity === "0") return;
       const st = slotStyle(o, spread);
       s.style.transform = st.transform;
@@ -72,10 +76,10 @@ export function createNoteCarousel(
       if (s.dataset.offset !== offset) s.dataset.offset = offset;
       if (shades[i]) shades[i]!.style.opacity = String(st.shade);
     });
-    const a = mod(Math.round(pos));
+    const a = mod(limit(Math.round(pos)));
     if (a !== active) {
       active = a;
-      onChange(a);
+      onChange(a, bounded);
     }
     const f = drag?.moved ? -1 : active;
     if (f !== front) {
@@ -125,7 +129,7 @@ export function createNoteCarousel(
 
   const step = (n: number, fromUser = true) => {
     if (fromUser) lastInput = Date.now();
-    target = Math.round(target) + n;
+    target = limit(Math.round(target) + n);
     kick();
   };
 
@@ -161,7 +165,10 @@ export function createNoteCarousel(
         stage.classList.add("is-dragging");
         tilt("0deg", "0deg");
       }
-      pos = drag.start - Math.max(-1, Math.min(1, dx / drag.spacing));
+      const next = drag.start - Math.max(-1, Math.min(1, dx / drag.spacing));
+      // Give a small amount of resistance at each end, then spring back.
+      const edge = limit(next);
+      pos = edge + (next - edge) * 0.1;
       lastInput = Date.now();
       kick();
       return;
@@ -182,7 +189,7 @@ export function createNoteCarousel(
     const cancelled = e.type !== "pointerup";
     if (d.moved) {
       const step = cancelled ? 0 : swipeStep(e.clientX - d.x, e.timeStamp - d.time, d.spacing);
-      target = d.origin + step;
+      target = limit(d.origin + step);
       vel = 0;
       lastInput = Date.now();
       front = -2; // restore the front note's state on the next frame
@@ -213,6 +220,16 @@ export function createNoteCarousel(
     step(e.key === "ArrowRight" ? 1 : -1);
   };
 
+  const syncBounds = () => {
+    bounded = mobile.matches;
+    drag = null;
+    stage.classList.remove("is-dragging");
+    pos = target = active;
+    vel = lean = leanTarget = 0;
+    onChange(active, bounded);
+    render();
+  };
+  mobile.addEventListener("change", syncBounds);
   stage.addEventListener("pointerdown", onDown);
   stage.addEventListener("pointermove", onMove);
   stage.addEventListener("pointerup", onUp);
@@ -226,19 +243,20 @@ export function createNoteCarousel(
   const auto = reducedMotion
     ? 0
     : window.setInterval(() => {
-        if (hovering || drag || stage.contains(document.activeElement) || Date.now() - lastInput < 10000) return;
+        if (bounded || hovering || drag || stage.contains(document.activeElement) || Date.now() - lastInput < 10000) return;
         const r = stage.getBoundingClientRect();
         if (r.bottom < 0 || r.top > window.innerHeight) return;
         step(1, false);
       }, 6500);
 
-  render();
+  syncBounds();
 
   return {
     step,
     dispose() {
       cancelAnimationFrame(raf);
       clearInterval(auto);
+      mobile.removeEventListener("change", syncBounds);
       stage.removeEventListener("pointerdown", onDown);
       stage.removeEventListener("pointermove", onMove);
       stage.removeEventListener("pointerup", onUp);

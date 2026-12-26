@@ -12,14 +12,14 @@ const SPREAD = 80; // portrait notes are narrow, so neighbours sit further out t
 export default function MembersCarousel({ members, label }: { members: TeamMember[]; label: string }) {
   const N = members.length;
   const wrap = (o: number) => ((((o + N / 2) % N) + N) % N) - N / 2;
-  const [active, setActive] = useState(0);
+  const [{ active, bounded }, setPosition] = useState({ active: 0, bounded: false });
   const stage = useRef<HTMLDivElement>(null);
   const ctrl = useRef<ReturnType<typeof createNoteCarousel>>(null);
 
   useEffect(() => {
     const c = createNoteCarousel(stage.current!, {
       reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-      onChange: setActive,
+      onChange: (active, bounded) => setPosition({ active, bounded }),
       spread: SPREAD,
     });
     ctrl.current = c;
@@ -83,14 +83,14 @@ export default function MembersCarousel({ members, label }: { members: TeamMembe
       </div>
 
       <div className="mt-[clamp(1.5rem,3vw,2.5rem)] flex items-center justify-center gap-6">
-        <button type="button" onClick={() => ctrl.current?.step(-1)} aria-label="Previous member" className="note-arrow">
+        <button type="button" disabled={bounded && active === 0} onClick={() => ctrl.current?.step(-1)} aria-label="Previous member" className="note-arrow">
           ←
         </button>
         <p aria-live="polite" className="min-w-[5.5rem] text-center text-[0.8rem] font-medium tracking-[0.24em] text-ivory/70 tabular-nums">
           <span className="text-champagne">{pad(active + 1)}</span> / {pad(N)}
           <span className="sr-only">: {members[active].name}, {members[active].role}</span>
         </p>
-        <button type="button" onClick={() => ctrl.current?.step(1)} aria-label="Next member" className="note-arrow">
+        <button type="button" disabled={bounded && active === N - 1} onClick={() => ctrl.current?.step(1)} aria-label="Next member" className="note-arrow">
           →
         </button>
       </div>
